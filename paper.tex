@@ -1,0 +1,73 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,amsthm,booktabs,tabularx,array}
+\usepackage{xcolor,fancyhdr}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink]{hyperref}
+\definecolor{ink}{HTML}{243D53}
+\definecolor{muted}{HTML}{526473}
+\definecolor{linecolor}{HTML}{CBD5DC}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.65em}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{muted}{ALYTON}}
+\fancyfoot[L]{\small\textcolor{muted}{Yipeng Lu}}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newtheorem{conjecture}{Conjecture}
+\newcommand{\opening}[3]{%
+  {\small\color{muted}\MakeUppercase{#1}\par}
+  \vspace{0.7em}
+  {\huge\bfseries\color{ink} Alyton\par}
+  \vspace{0.3em}
+  {\Large #2\par}
+  \vspace{0.9em}
+  {\normalsize Yipeng Lu \hfill 15 December 2026\par}
+  {\small\color{muted}#3\par}
+  \vspace{0.5em}
+  {\color{linecolor}\hrule}
+  \vspace{0.8em}
+}
+\fancyhead[R]{\small\textcolor{muted}{TECHNICAL REPORT}}
+\begin{document}
+\opening{Technical report / preliminary draft}{An investigation into computationally resistant games}{Independent research project \quad $\cdot$ \quad Unreviewed working draft}
+
+\begin{abstract}
+This investigation asks whether existing mathematical research can guide the construction of a chess-inspired game in which selecting strong moves is computationally difficult while the rules remain accessible to humans. The proposed approach is to examine suitable combinatorial problems, derive game mechanics from their structure and evaluate the resulting game against relevant predecessors. This draft establishes the motivation and intended methodology; no construction or experimental result is yet reported.
+\end{abstract}
+
+\section*{A note to the reader}
+I want this paper to be readable in a sitting. I will explain the reasoning that led me to the design, including the questions and intuitions that made the mathematics worth investigating. Where an argument needs a definition, a proof or experimental evidence, I will give it the precision it deserves. Where I am speculating, I will say so. I am writing an applied mathematical investigation rather than an attempt to solve an open problem, and I want the exposition to reflect the curiosity that started it.
+
+\section{Introduction}
+Chess remains unsolved, but a computer does not need to solve chess to play it better than a human. That distinction is what interests me. How difficult is it to identify a good move, and can the answer be changed deliberately by designing the mathematics of the game itself?
+
+I want to begin with a mathematical problem and work backwards. Instead of adding rules merely to make a game more complicated, I will look for structures in existing research that could make strategic consequences difficult to evaluate. The challenge is to preserve simple rules and meaningful human strategy while making the computational task genuinely demanding.
+
+My preference is to start from an open problem in combinatorics and optimization, though an established hardness result may provide a more useful foundation. The objective is not to solve that mathematical problem. It is to understand how its structure can be translated into a playable game, and to test whether the translation produces the intended resistance.
+
+\section{Research question}
+Can mathematical structure be deliberately used to design a deterministic, terminating, perfect-information game whose strong moves are harder for computational agents to identify than those of relevant predecessor games, while preserving accessible and rewarding human play?
+
+I will treat theoretical hardness and practical engine performance as distinct forms of evidence. Prior work on generalized Arimaa \cite{rin2024arimaa}, constraint logic \cite{demaine2008constraint}, and adversarial Go policies \cite{wang2023adversarial} provides initial context for the investigation.
+
+\section{Approach and scope}
+The investigation will proceed from literature and candidate problems to mathematical construction, a prototype and controlled evaluation. The intended starting point is chess on an $8\times8$ board, but the board and rules may change if the mathematical construction warrants it. The rules must be easy to understand, and every play must terminate.
+
+I will report unfavorable results as well as favorable ones. Human superiority over engines is desirable, but not required for the project to be informative. Any claims of improved evaluation difficulty will depend on explicit baselines, measures and experimental conditions.
+
+% Subsequent sections will be written from the actual investigation:
+% Related work; mathematical construction; game rules; experiments;
+% results; discussion and limitations; conclusion.
+
+\section*{Draft status and attribution}
+This is the initial report, not a completed or peer-reviewed paper. No game construction or results are claimed. I use AI-assisted research, drafting, coding and critique; I am responsible for reviewing the sources, mathematics and conclusions. The evolving design record and contribution log accompany this report.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

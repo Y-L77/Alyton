@@ -1,0 +1,96 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,amsthm,booktabs,tabularx,array}
+\usepackage{xcolor,fancyhdr}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink]{hyperref}
+\definecolor{ink}{HTML}{243D53}
+\definecolor{muted}{HTML}{526473}
+\definecolor{linecolor}{HTML}{CBD5DC}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.65em}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{muted}{ALYTON}}
+\fancyfoot[L]{\small\textcolor{muted}{Yipeng Lu}}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newtheorem{conjecture}{Conjecture}
+\newcommand{\opening}[3]{%
+  {\small\color{muted}\MakeUppercase{#1}\par}
+  \vspace{0.7em}
+  {\huge\bfseries\color{ink} Alyton\par}
+  \vspace{0.3em}
+  {\Large #2\par}
+  \vspace{0.9em}
+  {\normalsize Yipeng Lu \hfill 15 December 2026\par}
+  {\small\color{muted}#3\par}
+  \vspace{0.5em}
+  {\color{linecolor}\hrule}
+  \vspace{0.8em}
+}
+\fancyhead[R]{\small\textcolor{muted}{DESIGN RECORD}}
+\begin{document}
+\opening{Working investigation / 001}{Design and mathematical foundations}{Independent applied mathematical investigation \quad $\cdot$ \quad Living document}
+
+\section{Introduction}
+I want to build a game that is easy for a human to learn but difficult for an engine to play well. Chess is the natural starting point: an engine need not solve chess to identify remarkably strong moves. Rather than simply enlarging the search tree, I want to investigate whether the mathematics underlying a game can make the strategic value of its moves difficult to extract.
+
+My approach is to start with existing research mathematics, ideally an open problem in combinatorics and optimization, and reverse-engineer its structure into a playable game. An established hard problem is an equally legitimate candidate if it produces a better construction. I am not setting out to solve the underlying problem; I am investigating what happens when I apply its structure to game design.
+
+\paragraph{How to read this document.}
+I am treating this as a living investigation, not a finished paper. I will use precise definitions and rigorous arguments where possible, but preserve intuition, tentative hypotheses, unsuccessful constructions and open questions as such. The chronological rationale for changes lives in \texttt{RESEARCH\_LOG.md}; a separate report, \texttt{paper.tex}, will eventually present the investigation as a coherent narrative. I intend to keep the prose direct and readable, without relaxing mathematical standards.
+
+\section{Objectives and design constraints}
+My primary objective is practical computational resistance in identifying strong moves. Success need not mean that a human can beat the best engine: a meaningful improvement in evaluation difficulty over appropriate predecessor games is sufficient. Human competitiveness remains an ambitious additional objective.
+
+\begin{tabularx}{\linewidth}{@{}p{0.25\linewidth}X@{}}
+\toprule
+\textbf{Priority} & \textbf{Requirements and preferences}\\
+\midrule
+Required & Deterministic, perfect-information game; intuitive and efficiently checkable legality; termination of every possible play independent of clocks; learnable rules, meaningful strategic skill progression and enjoyable play.\\
+Mathematical & Prefer a provable connection between strong-move selection and the source problem; accept a rigorous structural correspondence when the stronger connection is unavailable.\\
+Preferred & Chess-inspired design on an $8\times8$ board, roughly ten minutes per game at a reasonably fast pace.\\
+Flexible & Piece movement, victory conditions, board size and geometry, and engine architecture. Radical departures from chess are allowed when justified.\\
+\bottomrule
+\end{tabularx}
+
+\section{A preliminary mathematical boundary}
+It is important to distinguish exact solving from practical evaluation. Suppose a generalized game family has uniformly computable initial states, effectively enumerable finite successor sets (with enumeration terminating), computable terminal utilities, and no infinite legal play.
+
+\begin{proposition}
+For such a two-player, zero-sum, perfect-information game family, optimal play from each initial state is computable.
+\end{proposition}
+\begin{proof}
+Unfold legal plays into a rooted tree. The tree is finitely branching and has no infinite path; hence by K\"onig's lemma it is finite. Effective enumeration of this tree followed by backward induction computes its minimax value and an optimal move whenever one exists.
+\end{proof}
+
+This rules out an uncomputable optimal-play function, such as one that requires genuine Busy Beaver growth in its worst-case runtime over a finite effectively encoded input domain at each size. It does not imply a useful practical runtime. In particular, difficulty of optimal play and difficulty of obtaining a reasonably good move are separate questions.
+
+For a future generalized game family, one possible way to formalize a good move is by the regret
+\[
+r(s,a)=V(s)-Q(s,a),
+\]
+where $V$ is optimal value and $Q$ is the value obtained after taking $a$, both from the current player's perspective. A move with $r(s,a)\leq\varepsilon$ is then $\varepsilon$-optimal. This is an illustrative definition, not an adopted metric; binary win/loss utilities may be too coarse for our purpose.
+
+\section{Literature and candidate investigation}
+The following are starting points for a systematic review, not a selection of the mathematical foundation. Generalized Arimaa is known to be PSPACE-hard \cite{rin2024arimaa}. Constraint logic provides a framework for expressing computation through local game rules \cite{demaine2008constraint}. Adversarial policies against Go engines illustrate the distinction between strong performance and robust evaluation \cite{wang2023adversarial}.
+
+I will prioritize problems in combinatorics and optimization, including graph theory, discrete optimization and computational complexity. I will record the mathematical statement, known results and open questions, potential mechanics, correspondence between moves and mathematical instances, and reasons for retaining or eliminating each candidate. A famous unsolved problem is preferred, not mandatory.
+
+\section{Construction and prototype}
+No candidate or ruleset is selected. Once a construction is chosen, this section will specify the state space, legal transitions, terminal utilities and termination argument, followed by a minimal playable prototype. I will test whether beginners can learn the rules and whether increased experience produces a meaningful advantage.
+
+\section{Evaluation plan}
+Potential evidence includes computation required to select strong moves, evaluation accuracy, training efficiency, human--engine performance and formal hardness. No single measurement is mandatory. Relevant predecessor games, resource budgets, position sampling, ground-truth proxies and limitations will be specified before comparisons. I will distinguish worst-case mathematical results from empirical performance on representative positions.
+
+\section{Current status}
+The objectives and design constraints are established. Literature review, candidate elimination, construction, implementation and experimentation are pending. No original mathematical discovery or empirical result is claimed.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
