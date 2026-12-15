@@ -75,3 +75,23 @@ The project owner proposed the goal, the reverse-engineering approach, gameplay 
 No candidate has been selected and no original theorem, ruleset, implementation or experimental result is claimed. Definitions of strong moves and comparable predecessor difficulty remain open. The initial LaTeX layout is a proposed design and has not yet been compilation-tested.
 
 Next: investigate predecessor games and candidate mathematical problems; establish comparison and elimination criteria before choosing a construction.
+
+---
+
+## 001 · Automated LaTeX previews
+
+**Recorded:** 2026-12-15T16:47:29-05:00  
+**Stage:** Research infrastructure  
+**Prior commit:** `5d3eaefaf0fbfbbf915aa9975aacf8830434cae9`
+
+### Changes and rationale
+
+The project owner requested a way to read the rendered LaTeX documents without manually compiling the source. A GitHub Actions workflow (`.github/workflows/latex.yml`) now builds both documents on pushes to `main` and supports manual execution. It publishes successful builds to a dedicated `pdf-preview` branch, with the originating source commit and UTC build timestamp recorded in that branch's README. The main README links directly to the PDFs and build status.
+
+Generated PDF snapshots are kept separate from the research source history; each automated preview commit serves as its own machine-generated build log. The repository remains private, and no public hosting or third-party LaTeX service is needed. The workflow uses the repository-scoped token with contents write permission to publish previews; it does not run on pull requests or preview-branch pushes.
+
+Both LaTeX sources now define their link colors before loading hyperref to make the configuration unambiguous. No research claims or prose were changed.
+
+### Evidence, limitations and next steps
+
+The project owner authorized the automation; AI selected and implemented the workflow design. The first successful remote build and visual layout still require verification. If compilation fails, the existing preview (if any) remains unchanged. Next: confirm that the workflow runs and that both PDFs can be opened, then resume literature investigation.

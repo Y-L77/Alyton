@@ -24,6 +24,14 @@ I will investigate existing games and mathematical literature, compare and elimi
 
 I do not assume that worst-case complexity implies practical engine weakness. The evaluation protocol, baseline games, resource budgets and metrics will be specified before comparative experiments. Negative results belong in the record.
 
+## Read the documents
+
+[![LaTeX build](https://github.com/Y-L77/Alyton/actions/workflows/latex.yml/badge.svg)](https://github.com/Y-L77/Alyton/actions/workflows/latex.yml)
+
+**[Read the research paper (PDF)](https://github.com/Y-L77/Alyton/blob/pdf-preview/paper.pdf) · [Read the design document (PDF)](https://github.com/Y-L77/Alyton/blob/pdf-preview/design.pdf)**
+
+These links point to the latest successful build, generated automatically from `main`. The preview branch remains inside the private repository. If a build fails, the last successful PDFs remain available; consult [build status](https://github.com/Y-L77/Alyton/actions/workflows/latex.yml) and [preview provenance](https://github.com/Y-L77/Alyton/tree/pdf-preview) to verify freshness. Links become available after the first successful build.
+
 ## Research documents
 
 | File | Purpose |
