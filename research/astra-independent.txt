@@ -1,0 +1,997 @@
+<PARSED TEXT FOR PAGE: 1 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                                      DECISION BRIEF
+
+
+
+
+Which move is hard to find?
+INDEPENDENT REVIEW PREPARED FOR YIPENG LU / CANDIDATE SELECTION
+
+Test a shared king and knight fighting over the same squares. Keep a
+race between two separately owned pieces as the fallback.
+The most promising mathematical lever is the interaction of two simple path games. A player can have a
+winning move in each game considered alone and still lose when allowed to choose between them. On a
+shared board, each move can also take a future square away from the other piece. [1–2]
+
+What changed my mind
+The clearest theorem suggested a different emphasis. Two separate games of Undirected Geography can
+be hard to solve together even when either one is easy. A reachable 8 × 8 position on the next page shows
+how a knight move can reverse the king’s only winning choice.
+The pilot pointed elsewhere. Among 187 winning mixed-piece positions with a choice at 18 empty squares,
+only eight had two live, independent regions. The simple seven-ply evaluator made all its errors in the 53
+positions where the reachable regions overlapped. The remaining 126 had only one mobile piece.
+
+   A WARNING FROM THE PILOT
+
+   In the 44 overlapping winning decisions from mobility-restricting play, one-ply search missed a win
+   29.9% of the time. Seven plies missed 49.5%. A poor evaluation function can get worse with depth.
+   Exact search still found a win in every one of the 187 positions within 130,321 distinct child states.
+
+
+Decision
+Run one more test of shared territory. Give an opponent exact endgame decomposition, move ordering
+and a learned evaluation. Switch to owned-piece races if the effect disappears at matched compute, or if
+players have no reason to care which piece moves.
+Engine resistance remains unproven. These are exploratory calculations, with two opening pairs, two
+artificial policies and no human or trained-agent trial. No comparison to Stockfish was made. No game
+design was adopted.
+
+
+Reading guide 2–4 A position, criteria and ranking / 5–11 The mathematics / 12–15 Reproducible pilot / 16–17
+Falsification and playtesting / 18–20 Sources
+Prepared independently from the supplied brief and the five project files on GitHub. AI-generated analysis for review. The
+earlier investigation was not consulted. The repository was read only.
+
+
+
+
+MATHEMATICAL CANDIDATES      /   15 DEC 2026                                                                      01 / 20
+<PARSED TEXT FOR PAGE: 2 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                                  WORKED POSITION
+
+
+
+
+A knight move changes the king’s answer
+After 44 legal moves from Kb1 and Nf7, the two pieces have separate futures. Neither can reach a
+square the other can ever use. They still share a turn.
+
+                                                                   How to read the board
+8      ·
+                                                                         The king can reach these squares
+7      ·                                                                 The knight can reach these squares
+
+6                                                                        Empty but unreachable
+                                                                         Already used
+5      ·     ·      c5                       f5   ♚
+                                                                   Both players can move either piece. Move onto
+4   ♞                                             g4               a fresh square, then close the square you left. No
+                                                                   captures or check. If neither piece can move, you
+3      ·                                                           lose.
+
+2                           ·                                      The labels show all three choices. What would
+                                                                   you play if the knight were frozen? What
+1                    ·                                             changes when it can jump?
+       a     b       c     d          e       f   g       h
+
+
+ Move now         Remaining values (K, N)         Result for the mover        If the knight plays Nc5 first
+
+ Kg4              (1, 1)                          Wins                        Kg4 leaves (1, 0) and loses.
+
+ Kf5              (0, 1)                          Loses                       Kf5 leaves (0, 0) and wins.
+
+ Nc5              (2, 0)                          Loses                       The next knight move is Na6.
+
+A value of zero means a losing position in isolation. Two independent components lose together exactly
+when their values match (p. 5). Kg4 hands the opponent two ones. It also leaves three replies. The locally
+tempting Kf5 leaves only two replies but gives away the win.
+Play the losing Nc5 instead. The opponent’s unique win is now Kf5. Every king square is unchanged. Even a
+perfect one-piece win/loss evaluator misses the reason to choose between the two king moves.
+REPRODUCIBLE PATH / EITHER PLAYER CAN MOVE EITHER PIECE
+Nh8 Ka1 Ka2 Ng6 Nf8 Ne6 Nf4 Ne2 Kb2 Ng3 Kc2 Ne4 Nf2 Kb3 Nd3 Kc4 Kd4 Ne1 Kd5 Ke5 Kd6 Kc7 Nf3
+Kb6 Nh4 Kc6 Ng2 Kb7 Kc8 Kd7 Ke8 Kd8 Ne3 Ke7 Nd1 Kf6 Kg7 Kg8 Kh7 Kh6 Kh5 Nc3 Na4 Kg5
+Selected for clarity from a separate search, seed 311, uniform game index 1166. The replay and both optimal moves are
+checked by separate full-game and component recursions. No frequency estimate uses this example.
+
+
+
+
+MATHEMATICAL CANDIDATES         /   15 DEC 2026                                                                02 / 20
+<PARSED TEXT FOR PAGE: 3 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                                           METHOD
+
+
+
+
+What would count as resistance?
+An expensive proof of the winner can coexist with a cheap rule for playing well. Alyton needs
+evidence about the cost of choosing a move on positions people actually reach.
+
+Three questions that can disagree
+ Question                        Measurement                                What could fool us?
+
+ How many choices?               Legal actions, effective choices and the   Many interchangeable moves inflate
+                                 share that preserve a win.                 breadth while making play easier.
+
+ How far ahead?                  Performance across depths and              Search ordering, forced replies and parity
+                                 per-move compute budgets.                  change the apparent horizon.
+
+ What structure matters?         Ablate reachability, matching,             A feature may predict board age or
+                                 decomposition and learned features.        mobility without causing the gain.
+
+
+Move quality, with the sign fixed
+Let V(s) use the perspective of the player about to move. For alternating play normalized to –1, 0, +1, a
+nonterminal action has Q(s,a) = −V(T(s,a)). Regret is V(s) − Q(s,a). In a win/loss game, an error from a
+winnable position costs 2. Any tolerance below 2 demands an exact win there.
+The pilot uses 0/1 win labels for the mover, so a missed win costs 1. Report both the probability of missing
+a win and the fraction of decisions where a mistake is possible. A position with all moves losing can say
+little about this metric.
+
+Practical skill when perfect play is uninformative
+Fix a distribution over opponents, openings and continuation policies. Estimate expected score after each
+candidate move with paired continuations. Report the gap to the best evaluated action, draw rate,
+confidence intervals and the chance of a reversal under a different opponent pool. This measures practical
+performance against that pool. It cannot certify minimax values.
+
+   BOUNDARY CONDITIONS
+
+   A finitely branching game with no infinite play has a finite tree by König’s lemma. Terminating move
+   enumeration and effectively comparable terminal scores suffice for backward induction. Busy Beaver
+   cannot be the literal cost requirement here. Complexity statements below concern growing families
+   of inputs.
+
+
+The design record would benefit from one technical clarification. Computable real scores alone need not admit an effective
+equality or order test. Integer win/draw/loss scores meet the stronger assumption in the brief.
+
+
+
+
+MATHEMATICAL CANDIDATES      /    15 DEC 2026                                                                    03 / 20
+<PARSED TEXT FOR PAGE: 4 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                                        SELECTION
+
+
+
+
+Which structures earn a prototype?
+I screened for a visible move, irreversible progress, and a mathematical reason that changing one
+choice alters future options. Ranking reflects the value of the next experiment.
+
+ Family                 Best connection to play            Feel / breadth     Strongest objection            Verdict
+
+ Shared paths [1–2]     Unique best move on                Shared K/N, ≤16    Matching and exact search.     1 Test
+                        constructed graphs. Exact split                       Players may miss
+                        rule on boards.                                       ownership.
+
+ Owned paths [4–8]      Exact survival margin in           Own piece, ≤8      Counting, parity and           2 Backup
+                        isolated rooms.                                       bottlenecks may suffice.
+
+ Set completion         Direct best-move theorem in        Knight trail, ≤8   Forced threats. Movement       3 Reserve
+ [9–13]                 a related unrestricted class.                         changes the theorem.
+
+ Short-route cuts       Exact static attack condition in   Runner / knight,   A tiny cut near the runner     4 Reserve
+ [14–15]                a relaxed game.                    ≤8                 may dominate.
+
+ Bounded logic [16]     Exact general graph game           Flip one edge      Feels like a circuit puzzle.   Proof tool
+                        under source rules.                                   Position setup is onerous.
+
+ Connected routes       Connection can be tested           Place one stone    Strong specialist baselines    Control
+ [17–20]                directly. Threats need                                and many placements.
+                        responses.
+
+ Disjoint paths         Full coverage has a hard           Extend one path    A few terminal pairs and no    Defer
+ [21–22]                feasibility test.                                     coverage change the
+                                                                              problem.
+
+ Max-Cut [23–25]        Exact score for a finished         Claim a square     Bipartite geometry and         Drop
+                        labeling.                                             local gains can dominate.
+
+ Discrepancy [26]       Exact imbalance of signed          Mark a cell        Static signs differ from       Drop
+                        lines.                                                adversarial assignment.
+
+ Posets / Chomp         Finding the opening can be         Remove an upset    Only 12,870 ideals in an 8 ×   Drop
+ [9,27]                 hard on general posets.                               8 product order.
+
+ Edge trails [28–29]    Hard graph cases with owned        Cross one edge     More marks, longer games,      Defer
+                        tokens.                                               weak chess identity.
+
+K and N denote king and knight movement. A move bound counts piece–destination pairs. Status labels refer to this review.
+None represents a design commitment. Only shared paths received a computational pilot. The first two ranks reflect
+confidence in a useful mathematical test. Confidence that either will challenge a specialized engine is low.
+
+
+
+
+MATHEMATICAL CANDIDATES      /   15 DEC 2026                                                                   04 / 20
+<PARSED TEXT FOR PAGE: 5 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                    CANDIDATE 1 / SHARED PATHS
+
+
+
+
+Two pieces, one player’s choice
+The proposal changes which squares each token can use. It retains the shared turn and
+irreversible path of Binary Undirected Geography, a published predecessor. [1]
+
+Proposed construction for measurement
+On a fresh square board place a shared king and knight. On a turn, move either one as in the diagram on
+page 2. A vacated square closes permanently. Occupied and closed squares are forbidden destinations.
+The knight jumps. If neither can move, you lose. There are at most 62 plies on 8 × 8 and at most 16 legal
+actions per ply.
+Write a state as (x, y, F) with the current squares x and y and the fresh set F. Put a king edge between
+adjacent squares and a knight edge between squares with absolute coordinate differences 1 and 2. A king
+move to u replaces x by u and removes u from F. The knight update is identical on its own graph.
+
+What the literature guarantees
+In one-token Undirected Vertex Geography, alternating players extend one simple path. The player to
+move wins exactly when every maximum matching contains the current vertex. Comparing maximum
+matching sizes before and after removing that vertex therefore solves the outcome. Try each child to find a
+winning action. [1–2]
+For an impartial normal-play game, define g by taking the least nonnegative integer missing from the child
+values. A stranded piece has g = 0. A forced single step has g = 1. A choice between those two has g = 2.
+The last two positions both win alone but behave differently with a second piece.
+
+                                 g(s) = mex { g(t) : t is a child of s }
+
+For two independent games, Sprague–Grundy theory gives the bitwise XOR of their values. In particular,
+equal values lose. From equality every move breaks it. From unequal values, the larger one can move to
+the smaller because all smaller values occur among its options. This proves the two-component rule
+directly.
+
+When is independence exact?
+Compute the set each piece can reach through fresh squares, keeping the other piece’s square unavailable.
+If the sets are disjoint, every future move stays on its own side. Closing a square cannot add an edge. Every
+interleaving of the two local games is legal, which proves the decomposition. With overlap the formula has
+no such guarantee.
+This reachability argument uses fixed leaper graphs. A sliding rook whose line opens when a blocker moves would require a
+different proof.
+
+
+
+
+MATHEMATICAL CANDIDATES      /   15 DEC 2026                                                                    05 / 20
+<PARSED TEXT FOR PAGE: 6 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                        CANDIDATE 1 / PROOF
+
+
+
+
+A hard choice with only four legal moves
+A deduction for supplied graph positions, with no claim of novelty.
+
+Starting theorem
+Burke, Ferland and Teng give a PSPACE-hard distinction between one-token positions promised to have
+value 1 or 2, even on planar bipartite graphs of maximum degree four [1, Corollary 3.1]. They also establish
+hardness of deciding the winner of a sum of two such games. We can make the winner known in advance.
+
+Construction
+Call the promised rooted graph H and its value h. Start A at r. Connect r to a leaf, a copy of H at its root, and
+a vertex q. Attach a leaf and a second copy of H to q. Place B on an isolated edge.
+
+                                         leaf
+
+  A at     r                         H                                                B
+                                                              leaf
+                                     q                                          One reserve move
+                                                         H
+
+Once A leaves r, r is deleted. The three available child values for A are therefore 0, h and mex{0,h}. The last
+value exchanges 1 with 2. A has value 3 in both cases. B has value 1. The combined position always wins for
+the first player.
+
+ Promise          A to leaf           A into H       A to q          Move B          Only winning move
+
+ h=1              0 vs 1              1 vs 1         2 vs 1          3 vs 0          Enter H directly
+
+ h=2              0 vs 1              2 vs 1         1 vs 1          3 vs 0          Move to q
+
+Entries give the two remaining component values. A move wins exactly when they match. A guaranteed
+winning-move selector on these promised-winning positions distinguishes the two original cases in one
+call. Construction size is linear. Root attachment raises the maximum degree by at most one.
+
+   SCOPE OF THE DEDUCTION
+
+   With 0/1 outcomes, any guaranteed regret below 1 must identify the unique win. Such selection is
+   PSPACE-hard under a polynomial-time oracle reduction. A randomized selector with expected regret
+   below 1/2 on every input would distinguish the promise cases with probability above 1/2, without
+   necessarily a uniform gap.
+
+
+The gadgets do not establish hardness for king and knight geometry or for reachable openings. Subdividing
+edges to draw the graph on a grid changes the available moves and can change the answer.
+Bodwin and Grossman study first moves in other known-winning games [9]. A separate check of the deduction above passed
+for all 419 promised cases among labeled simple graphs of up to five vertices rooted at vertex zero.
+
+
+
+MATHEMATICAL CANDIDATES       /   15 DEC 2026                                                               06 / 20
+<PARSED TEXT FOR PAGE: 7 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                  CANDIDATE 1 / ATTACK
+
+
+
+
+How an engine could break the idea
+Start with the easiest refutations. A state-count estimate would miss the strongest one.
+
+A reusable pairing certificate
+Suppose all reachable empty squares can be paired so either piece can move between partners. After the
+opponent uses a fresh square, move that same piece to its mate. Each reply consumes exactly one whole
+pair. The process must end with the opponent stuck. This proves a loss for the player to move.
+Two identical pieces share all movement edges. For independent regions each pair only needs to work for
+its local piece. With overlapping king and knight regions, the simple common-edge test fails because no
+king edge is a knight edge. This eliminates one certificate, while more adaptive replies may still exist.
+
+Why two kings are a bad flagship
+Tile an empty 8 × 8 board into sixteen 2 × 2 blocks. Two kings in one block leave a pair there and four
+mutually adjacent squares in every other block. If they start in distinct blocks, connect those blocks by a
+simple chain of side-adjacent blocks.
+Use one crossing pair at each join. Each endpoint block can supply a free boundary square. Each internal
+block uses two distinct squares, one per join. For a rigorous choice, take a shortest block path with at most
+one bend. At the bend every square on its incoming side touches every square across that join, so choose
+different bend squares for the two sides. Pair leftovers inside each block.
+All 2,016 unordered two-king openings on a clean 8 × 8 board thus admit the reply strategy. The supplied
+verifier constructs and checks all 31 pairs for each opening. For two knights, exact bipartite matching found
+a certificate for all 1,024 opposite-color starts. The other 992 fail this test by color imbalance. Failure is
+inconclusive.
+
+What is still open?
+The source proves polynomial one-token nimber computation at maximum degree three and hardness at
+degree four. Its §6 asks about grid nimbers, treewidth and two tokens on subcubic graphs [1]. My search
+found no resolution for the particular mixed board studied here. Edge-deletion results [28–29] concern
+different rules.
+
+   HUMAN HYPOTHESIS
+
+   Beginners can try to strand a piece. Intermediate players can keep a spare jump or close a shared
+   entry. Experts might recognize a favorable split. An engine can calculate all three, so the question is
+   how often those patterns suffice.
+
+
+
+
+MATHEMATICAL CANDIDATES   /   15 DEC 2026                                                             07 / 20
+<PARSED TEXT FOR PAGE: 8 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                          CANDIDATE 2 / OWNED PATHS
+
+
+
+
+How many moves is a room worth?
+This is my fallback if shared pieces feel too abstract. The ownership change converts a comparison
+of nimbers into a race between two constrained routes.
+
+Construction and correspondence
+Give each player one piece. Begin with a one-square orthogonal step to preserve the grid correspondence.
+Move your own piece to a fresh neighbor, burning the origin. A player with no move loses. The bound is 62
+plies. A king or a knight is a separate geometry test. On general graphs this is restricted-deletion partizan
+Geography, PSPACE-complete even on bipartite inputs [4].
+In a private component, let L(G,x) be the largest number of edges in any simple path starting at x. Once
+neither player can ever enter the other room, the player to move wins exactly when L(own) > L(other).
+With equal lengths the first player runs out first. A move to u wins exactly when 1 + L(G − x,u) exceeds the
+opponent’s remaining length.
+
+A concrete reduction on boards with holes
+Take an n-vertex induced grid graph from the unrestricted-endpoint Hamilton path problem [5]. For each
+possible start x, put the opponent at the start of a disconnected corridor with n − 2 moves. Play the first
+side with a total algorithm that always preserves a win when possible. Follow forced corridor replies and
+check whether all n vertices were visited.
+If a Hamilton path exists, a suitable x is winning and each preserved win forces eventual coverage. If none
+exists, no sequence can pass verification. Trying n starts and at most n moves apiece gives a polynomial
+Turing reduction. Its input permits blocked squares and arbitrary starts. A clean standard opening has no
+such guarantee.
+
+Why a length approximation might be enough
+A one-step error matters for nearly tied races. If an interval lower bound already beats the other side’s
+upper bound, any tighter length calculation is wasted. On general undirected graphs even constant-factor
+approximation has a hardness barrier [6]. The grid and rooted restrictions require separate arguments.
+Attack with area, checkerboard balance, articulation points, forced corridors, component caches and exact
+boundary dynamic programming [7]. A path cannot take two dead-end branches after crossing a cut
+vertex. Humans can also see that. Amazons supplies a close precedent for territorially separated play [8].
+
+   RETENTION TEST
+
+   Measure how often a choice changes the winner even after conditioning on equal room size, parity
+   and mobility. Drop this family if near-ties are rare, exact chambers are cheap, or players spend the
+   ending walking out a known result.
+
+
+
+
+MATHEMATICAL CANDIDATES   /   15 DEC 2026                                                           08 / 20
+<PARSED TEXT FOR PAGE: 9 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                        CANDIDATE 3 / POSITIONAL GAMES
+
+
+
+
+Can a small pattern hide a long threat?
+A fork has a precise meaning here. A single move creates two threats whose remaining
+completion squares cannot both be denied on the next turn.
+
+Two distinct mathematical questions
+A hypergraph has board cells V and winning sets E. In Maker–Breaker, Maker tries to own every cell of one
+set and Breaker tries to prevent this. In Maker–Maker, both players race to complete a set. A uniform
+hypergraph has one set size. Rank bounds the largest set size.
+Rank-three Maker–Breaker admits polynomial optimal play [11]. Galliot’s 2025 preprint reports
+PSPACE-completeness for both conventions on arbitrary 4-uniform inputs [10]. The boundary is especially
+interesting because a one-cell change can alter the available threat structure.
+For 3-uniform Maker–Maker, Galliot and Sénizergues describe the untouched starting case as open and
+prove hardness after one round [12]. I found no later resolution of that precise starting case. A game with
+premarked squares is already a different question.
+
+What the first-move theorem buys
+Bodwin and Grossman show that finding a winning opening in draw-free symmetric Maker–Maker can be
+PSPACE-hard even when a strategy-stealing argument settles who wins [9]. Their symmetry can
+interchange two families of targets. The theorem does not automatically hold for short straight lines or a
+moving piece.
+
+A board translation worth keeping in reserve
+Each player has a knight. Jump to a fresh cell, leaving the trail permanently in your color. Complete four
+contiguous cells in a rank, file or diagonal to win. Count both starts as claimed. A trapped player loses. At
+most 62 jumps occur. Each turn extends one player’s marked set and kills opposing patterns containing the
+landing square.
+The aligned segments are the hyperedges. Only 130 four-cell segments exist on 8 × 8, from 40 horizontal,
+40 vertical and 50 diagonal placements. A bit mask can update their status cheaply. Restricting claims to
+jumps breaks the unrestricted theorem and makes a threatened square less useful if the knight cannot
+return to it.
+
+   WHAT WOULD CHANGE MY RANKING
+
+   Log how many games finish by completion versus immobilization. If accessible forks recur under
+   competent defense and threat search still fails, promote it. If the line rule rarely matters, remove it.
+   Token reuse in [13] is a related but different model.
+
+
+
+
+MATHEMATICAL CANDIDATES   /   15 DEC 2026                                                             09 / 20
+<PARSED TEXT FOR PAGE: 10 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                            CANDIDATE 4 / INTERDICTION
+
+
+
+
+Which shortcut must disappear?
+A strong approximation theorem makes this family tempting. The board geometry gives a simpler
+reason to be skeptical.
+
+The static optimization problem
+For terminals s and t, a length limit L and a graph G, minimize the number of internal vertices to delete so
+every remaining s–t route has more than L edges. This is a hitting set on short paths. Equivalently, with
+budget b, maximize the new shortest-path distance. The two objective functions have related thresholds
+but different approximation guarantees.
+Baier et al. prove NP-hardness of a 1.1377 approximation for node cuts at L ≥ 5 and edge cuts at L ≥ 4 in
+their setting [14]. Lee proves that under the Unique Games Conjecture, the general length-bounded cut
+and shortest-path interdiction problems resist every constant factor in the stated regimes [15]. No such
+conclusion follows for a particular eight-row board.
+
+Proposed playable relaxation
+A runner steps one square orthogonally toward any route to the far rank. A defending knight jumps to
+fresh squares. Both leave blocked trails. Play alternates. A runner reaching the rank wins, and a stuck
+runner loses. A stuck knight skips its turns. Its options can only shrink, and every runner turn either
+terminates or spends a fresh square.
+After each move, form the runner graph on fresh squares plus its position. Use the far rank as a target set.
+Ask which short routes survive a hypothetical deletion budget. In the relaxed static problem, shortest-path
+testing after a proposed cut is exact. It does not tell us whether the knight can actually visit those cells in
+time.
+
+The bottleneck that weakens the analogy
+With unrestricted deletion and no adjacent protected goal, deleting the runner’s at most four first
+neighbors cuts every route. For an L-edge path, a valid cut must hit at least one of its at most L − 1 internal
+vertices. Branch on those vertices, repeat at most b times, and use breadth-first search at each step. Tiny
+budgets make this an unusually attractive specialist attack.
+Humans might recognize a race to a choke point, a diversion or a route with two exits. A distance map and
+arrival-time comparison can see much of the same structure. A learned policy could simply favor the
+nearest useful interception.
+
+   DECISION
+
+   Keep this only if action rankings from static cuts improve over distance and arrival time on genuinely
+   contested positions. If the blocked squares that matter are never reachable by the defender, the
+   source problem supplied a story but little strategy.
+
+
+
+
+MATHEMATICAL CANDIDATES   /   15 DEC 2026                                                             10 / 20
+<PARSED TEXT FOR PAGE: 11 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                                      ELIMINATIONS
+
+
+
+
+Seven attractive routes to set aside
+These families were screened against the same questions. What must a player recognize, what
+can a specialist compute, and does that structure survive the board translation?
+
+1 Bounded constraint logic [16]
+Orient edges of weight one or two so each vertex receives its required inflow. Reverse an owned edge at
+most once and race to reverse your goal edge. Only endpoints need checking. Bounded two-player constraint
+logic is PSPACE-complete. It is excellent for proofs, but a board of wires and capacities asks players to manage
+a circuit. Keep the reduction technique.
+
+2 Shannon switching and Hex [17–20]
+Secure a path or cut it. On edges, Lehman’s solution exposes a powerful spanning-tree structure. Hex uses
+cells, and general positions are PSPACE-complete. Learned local patterns improved MoHex, while proof
+search solved all 9 × 9 openings. Use connection games to test strategic skill and specialist resistance. Plain
+placement adds too little chess identity.
+
+3 Disjoint routing [21–22]
+Extend a path toward its matching endpoint. Full-board Zig-Zag Numberlink with a variable number of pairs is
+NP-complete. Ordinary undirected disjoint paths with fixed pair count has efficient asymptotic algorithms.
+Removing coverage to make play natural loses a key assumption. Demanding coverage risks turning the finish
+into puzzle cleanup.
+
+4 Max-Cut and 5 discrepancy [23–26]
+Assign signs to cells. Max-Cut rewards opposite signs along edges. A bipartite grid admits a perfect cut, planar
+Max-Cut is polynomial and the general nonnegative problem has a 0.87856 expected approximation.
+Conditional hardness does not transfer to a turn-by-turn assignment game. Local score changes are cheap.
+Discrepancy instead minimizes the largest absolute signed line sum. A 2026 preprint reports a constant
+Komlós signing bound [26]. Treat this as a reported static result. A player controlling only half the signs has a
+different problem. Counting rows looks less promising than recognizing an escape route.
+
+6 Chomp and 7 edge deletion [9, 27–29]
+Chomp removes all cells coordinatewise above a choice. An 8 × 8 remaining shape has a monotone boundary
+with at most 16 choose 8 possibilities. The general poset theorem does not rescue it. Deleting traversed
+edges instead of squares gives genuine graph hardness in some owned forms, but the 112 orthogonal edges
+on 8 × 8 increase bookkeeping and dilute the visual trail.
+Current-status check: a 2026 preprint reports uniqueness of the opening win for all three-row Chomp rectangles [27]. This
+does not solve move selection for arbitrary posets.
+
+
+
+
+MATHEMATICAL CANDIDATES      /   15 DEC 2026                                                                     11 / 20
+<PARSED TEXT FOR PAGE: 12 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                              PILOT / PROTOCOL
+
+
+
+
+How the positions were generated
+This is an exploratory screen using exact late-game labels. Policies create positions to inspect.
+Neither policy represents expert or human play.
+
+Four controls and two starts
+W steps to one orthogonal neighbor. K steps to any adjacent square. N jumps like a knight. WW, KK, NN
+and KN use the same shared-token rule. WW is the closest square-grid version of the published Binary
+Undirected Geography design [1]. KK and NN each allow up to 16 actions, the same ceiling as KN.
+For each pair, start at b1 and f7, then repeat at b1 and g7. Generate 240 games per start, pair and policy.
+That gives 3,840 distinct simulation runs, with possible repeats of trajectories. Each run begins on an
+otherwise unmarked 8 × 8 board. Results pool positions, so a stratum with more surviving games has more
+weight.
+
+ Generator           How a move is chosen                                 Likely bias
+
+ Uniform             Sample one legal piece–destination pair              May abandon useful territory and get
+                     uniformly.                                           trapped early.
+
+ Pressure            With probability 0.75, minimize the next             Can hug an edge or immobilize one piece.
+                     player’s legal moves and break ties uniformly.       Favors particular endgames.
+                     Otherwise play uniformly.
+
+
+Which positions count?
+Evaluate after 36 and 44 plies, respectively 26 and 18 fresh squares. A game must still have a legal move. A
+decision requires at least two actions. A winning decision has at least one action that wins against perfect
+play. A mixed decision also has a losing action. We do not count forced moves as evidence of evaluation
+skill.
+The primary readout is the mean probability of choosing a losing action on a winning decision, assuming
+uniform ties among the policy’s top moves. If two of three tied best moves lose, the observation
+contributes 2/3. Percentages may therefore correspond to fractional counts.
+
+Checks and limits
+A memoized win/loss recursion checks every root action at 18 fresh squares, stopping within a child at the
+first proved win. An independent set-based implementation checks every state reachable from every
+ordered 3 × 3 opening for all four pairs. Split values and pairing certificates were checked there as well.
+The exploratory b1/f7 run also inspected 14 and 22 fresh squares. These checkpoints reuse games, as do depth and budget
+sweeps. They add no independent trials. All move policies are deterministic conditional on their recorded pseudorandom
+seeds.
+
+
+
+
+MATHEMATICAL CANDIDATES     /   15 DEC 2026                                                                   12 / 20
+<PARSED TEXT FOR PAGE: 13 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                                    PILOT / RESULTS
+
+
+
+
+Where the seven-ply search fails
+All 18-empty-square decisions were labeled exactly. D3 and D7 are negamax search with terminal
+scores ±100 and current mobility at an unfinished leaf. Error percentages use the winning
+decisions in each row.
+
+ Pair / generator             Choices         Winning        Mixed    Random         D3          D7          Aided D7
+
+ WW uniform                   60              40             17       23.8%          10.0%       5.4%        0.0%
+
+ KK uniform                   120             75             50       32.4%          17.9%       9.8%        0.0%
+
+ NN uniform                   95              70             52       40.1%          7.1%        2.1%        0.7%
+
+ KN uniform                   99              66             41       32.6%          8.5%        2.3%        2.3%
+
+ WW pressure                  238             54             8        8.8%           0.9%        1.4%        1.4%
+
+ KK pressure                  405             13             4        13.8%          7.7%        7.7%        0.0%
+
+ NN pressure                  351             67             24       19.4%          5.3%        3.1%        2.6%
+
+ KN pressure                  335             121            51       24.1%          19.5%       18.0%       18.0%
+
+Each row starts with 480 games. “Choices” counts surviving decisions. Aided D7 uses exact split play or a proved pairing
+move at the root when available. These shortcuts cost extra. Raw D7 has no such assistance.
+
+What is happening inside KN?
+ Reachable fresh squares                                Uniform n     D7 miss          Pressure n           D7 miss
+
+ Only one piece can move                                50            0%               76                   0%
+
+ Both mobile, disjoint sets                             7             0%               1                    0%
+
+ Both mobile, overlapping sets                          9             16.7%            44                   49.5%
+
+Within KN, even unaided D7 made all its errors in the overlap group. The exact split theorem explains a
+memorable example, yet a strategy built around two independent live rooms would address only eight of
+187 sampled winning KN decisions. This is evidence against that initial design emphasis.
+The generator matters. A descriptive 95% bootstrap interval for KN’s average D7 miss is 0–6.1% under
+uniform play and 12.4–24.0% under pressure. At the two pressure starts separately, the rates were 14.8%
+and 21.6%.
+Resampled one eligible position per game, 10,000 draws, percentile endpoints. The intervals condition on the sampled start
+mixture and eligibility. They omit model selection and differences between these policies and competent play.
+
+
+
+
+MATHEMATICAL CANDIDATES       /     15 DEC 2026                                                                     13 / 20
+<PARSED TEXT FOR PAGE: 14 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                                   PILOT / STRESS TESTS
+
+
+
+
+An evaluator can get worse with depth
+Zoom in on the 44 KN decisions from pressure play where both pieces could still reach at least
+one common square. Of these, 39 contained both winning and losing actions.
+EXPECTED MISSED WINS / LOWER IS BETTER / SCALE 0–60%
+Random legal move                                                                                                      53.6%
+One ply                                                                                                                29.9%
+Three plies                                                                                                            53.6%
+Five plies                                                                                                             59.2%
+Seven plies                                                                                                            49.5%
+Eight plies                                                                                                            43.7%
+
+The even depths matter too. Two, four and six plies missed 46.6%, 42.3% and 39.8%. At seven plies,
+scoring an odd count of reachable empty squares as favorable and an even count as unfavorable yielded a
+50.6% miss rate. Short-term mobility restriction beat both deeper policies in this subset. Treating a fixed
+depth as a reliable measure of strength would give a misleading ranking.
+
+An obvious alternative explanation
+The pressure generator already prefers low mobility. It selects positions with unusual path shapes and
+exposed corners. The outcome might reflect a biased distribution or a leaf score with a horizon effect. The
+44 positions represent only 9.2% of the original 480 pressure games. All other games contribute no
+observation to the chart.
+Restricting to exactly three legal actions gives a partial breadth control. Aided D7 missed 22.1% in KN
+pressure play (40 decisions) and 0% for NN (19). WW had nine examples and KK only two. Movable pieces,
+live area and the fraction of good actions still differ. This comparison cannot isolate a causal effect.
+
+The small-board warning
+ Every clean 4 × 4 start                               WW                 KK                 NN                 KN
+
+ First-player wins / starts                            0 / 120            0 / 120            60 / 120           80 / 240
+
+ One-ply miss on winning starts                        —                  —                  40.0%              100.0%
+
+For identical pieces count unordered start pairs. For KN count both role assignments. A dash means there were no winning
+starts. All winning KN starts had losing alternatives. The disastrous 4 × 4 mobility score does not carry over to the larger late
+games.
+
+
+
+
+MATHEMATICAL CANDIDATES       /   15 DEC 2026                                                                          14 / 20
+<PARSED TEXT FOR PAGE: 15 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                 PILOT / PROOF BUDGETS
+
+
+
+
+A stronger attack finds wins cheaply
+The simplest exact solver can stop as soon as it proves one winning action. A depth-limited policy
+can spend more work evaluating every child and still choose badly.
+
+Exact proof by 10,000 distinct child states
+ Pair      26 fresh, uniform           26 fresh, pressure    18 fresh, uniform         18 fresh, pressure
+
+ WW        175 / 178                   214 / 324             60 / 60                   238 / 238
+
+ KK        207 / 275                   15 / 447              120 / 120                 274 / 405
+
+ NN        294 / 311                   170 / 413             95 / 95                   309 / 351
+
+ KN        221 / 252                   121 / 391             99 / 99                   291 / 335
+
+Denominators include all surviving decisions. A proof gives either one winning move or a refutation of
+every move. Unknowns stay unknown. At 26 fresh squares, this solver looks most troubled by KK under
+pressure, despite the two-king opening admitting a simple pairing strategy. That is what benchmarking a
+single solver can hide.
+
+How expensive is a winning move?
+ Winning KN decisions                 ≤100         ≤1,000    ≤10,000        ≤100,000           Worst
+
+ Uniform (66)                         59           63        66             66                 5,395
+
+ Pressure (121)                       39           80        106            120                130,321
+
+These counts use the 18-fresh-square winning decisions. The search stops on its first winning action. Only
+one of the 187 decisions took more than 100,000 states. For NN the 10,000-state counts were 70/70 and
+65/67. The tiny tails and different state distributions argue against a strong ranking.
+
+What this costs and what it leaves out
+Search uses a fresh transposition table per root and a fixed piece order followed by ascending square
+indices. It counts new non-root states opened, including terminal children. The cap rose from 10,000 to
+200,000 at 18 fresh squares. At that stage every win was recovered. The uncapped solver resolved the
+remaining 22 KK pressure decisions.
+
+   PROVISIONAL VERDICT
+
+   Shared king and knight movement defeats one cheap certificate and sometimes confuses a crude
+   evaluator. These data do not establish greater practical difficulty than the best predecessor-specific
+   policy. The next question is what happens before exact endgame search takes over.
+
+
+
+
+MATHEMATICAL CANDIDATES   /    15 DEC 2026                                                             15 / 20
+<PARSED TEXT FOR PAGE: 16 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                                 PROPOSED NEXT TEST
+
+
+
+
+Try to make the effect disappear
+This proposed protocol should be frozen before collecting a new sample. Its thresholds are
+suggested engineering decisions, not empirical facts or project requirements.
+
+01 Make the comparison fair
+Choose multiple opening pairs across distance, color and symmetry. Split by opening orbit under board
+rotations and reflections before training. Hold out whole game histories. Include human games, uniform
+play, pressure play and games between competing search policies. Sample by remaining fresh squares and
+report survival separately.
+Compare WW, KK, NN and KN. Add owned versions on matched starts and a solo matching solver as a
+correctness check. Match on legal-action count and reachable area. Analyze overlap, degree of overlap and
+the number of mobile pieces as explanatory variables. Separately report the natural unweighted mix.
+Matching on overlap in the primary analysis could remove the effect being tested.
+
+02 Give each opponent its best counterplay
+ Opponent                 Specific attack                                        What would falsify the idea?
+
+ Graph specialist         Matching, articulation points, exact split values,     A cheap structural rule nearly closes the
+                          cached endgames and optimized move ordering.           gap.
+
+ Search                   Iterative deepening with transpositions and a          One ordering change removes the
+                          proof-oriented solver. Add MCTS with tuned             apparent difficulty.
+                          exploration.
+
+ Learning                 Train a board CNN and a graph policy/value             A small model generalizes across starts
+                          model with typed edges. Compare with and               and sizes with little data.
+                          without reachability features.
+
+ Adversarial test         Search for systematic mistakes, retrain against        The effect is a narrow exploit of one
+                          them and retest on untouched positions.                frozen agent [30].
+
+
+03 Measure the best available policy
+Record performance at 10, 100 and 1,000 ms per move on the same hardware. Count preprocessing,
+memory and wall time for all shortcuts. Report training separately. Tune on validation data, then lock the
+policy or router for each budget. Giving an oracle the best action across all engines after seeing the answer
+would inflate strength.
+For early positions, use independent solvers to seek certificates. Report unresolved fractions by game and policy. For
+practical values, compare paired continuations against a frozen pool, use a separate evaluation sample and report
+uncertainty by opening and game.
+
+
+
+
+MATHEMATICAL CANDIDATES      /   15 DEC 2026                                                                       16 / 20
+<PARSED TEXT FOR PAGE: 17 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                                      DECISION RULES
+
+
+
+
+What would make me switch?
+Alyton’s primary goal is harder strong-move selection. The game also has to be worth learning.
+Either test can rule a candidate out.
+
+A provisional computational gate
+For each family estimate the compute required for the strongest validated policy to miss at most 5% of
+wins on held-out decisions. Also report loss on mixed decisions and the random-choice error. If a threshold
+is never crossed, give a bound and the full curve. Use an opening-cluster bootstrap and paired differences
+where starts align.
+An example bar worth deciding in advance is twice the time of the strongest relevant control at two
+neighboring game stages, with uncertainty excluding parity. Drop the computational claim if the gain
+vanishes with untuned starts removed, matched breadth, competent self-play, or a specialist. If labels are
+sparse, call the result inconclusive.
+
+A small human trial before investing in training
+After approval, recruit 12–20 chess-familiar volunteers for a counterbalanced pilot. Alternate shared and
+owned variants. Use mirrored starts in both seat orders, a short tutorial, two familiarization games and
+four scored games per condition. Include a delayed test with new positions. Record illegal attempts, game
+duration, rematch choice and stated reasons for moves.
+Measure whether people improve on unseen choices after learning two ideas, preserving a spare move
+and controlling a common landing square. Use delayed transfer and player-level intervals. A preference for
+ownership, a string of forced endings or no transfer is a reason to pivot. Such a pilot can diagnose usability,
+not establish a human advantage.
+KN games lasted a median 40 plies under uniform play and 54–56 under pressure across the two openings.
+A ten-minute game would allow roughly 11–15 seconds per ply at those medians. No one has been timed.
+
+   MY RECOMMENDATION
+
+   Investigate overlap in the shared game first because it gives a precise feature to remove, a close
+   predecessor to beat and cheap ways to prove the idea wrong. If ownership matters more to players,
+   promote the private-room race. Its survival margin has the clearest optimization meaning.
+
+
+Arimaa’s generalized hardness [3] and the 2015 victory of SHARP [31] can both be true. A successful project could be a
+careful negative result about why small boards erase mathematical difficulty. The video title is a creative premise and
+supplies no benchmark.
+
+
+
+
+MATHEMATICAL CANDIDATES      /   15 DEC 2026                                                                      17 / 20
+<PARSED TEXT FOR PAGE: 18 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                              BIBLIOGRAPHY / 01–10
+
+
+
+
+Games, moves and paths
+Select a reference to open its DOI, paper or source record. Preprint claims should be rechecked before publication.
+
+01      Burke, K. W., Ferland, M. T. & Teng, S.-H. (2021). Winning the War by (Strategically) Losing Battles:
+        Settling the Complexity of Grundy-Values in Undirected Geography.
+        FOCS 2021. Full version, Cor. 3.1, Thms. 3.3 and 4.3, §6. arXiv 2106.02114
+
+02      Fraenkel, A. S., Scheinerman, E. R. & Ullman, D. (1993). Undirected edge geography.
+        Theoretical Computer Science 112, 371–381. Vertex result in Thm. 1.1. DOI 10.1016/0304-3975(93)90026-P
+
+03      Rin, B. G. & Schipper, A. (2024). Arimaa Is PSPACE-Hard.
+        FUN 2024, LIPIcs 291, 27. DOI 10.4230/LIPIcs.FUN.2024.27
+
+04      Fox, N. & Geissler, C. (2022). On the Computational Complexities of Various Geography Variants.
+        Discrete Applied Mathematics 314, 105–128. Preprint §4, Thm. 3. arXiv 2108.09367
+
+05      Itai, A., Papadimitriou, C. H. & Szwarcfiter, J. L. (1982). Hamilton Paths in Grid Graphs.
+        SIAM Journal on Computing 11, 676–686. Cor. 1 and following paragraph. DOI 10.1137/0211056
+
+06      Karger, D., Motwani, R. & Ramkumar, G. D. (1997). On Approximating the Longest Path in a Graph.
+        Algorithmica 18, 82–98. Author’s abstract and publication record. people.csail.mit.edu →
+
+07      Fieger, K., Balyo, T., Schulz, C. & Schreiber, D. (2019). Finding Optimal Longest Paths by Dynamic
+        Programming in Parallel.
+        Preprint. Partition-based exact algorithm for fixed endpoints. arXiv 1905.03645
+
+08      Furtak, T., Kiyomi, M., Uno, T. & Buro, M. (2005). Generalized Amazons is PSPACE-Complete.
+        IJCAI 2005. See also the cited work of Buro on endgames. ijcai.org →
+
+09      Bodwin, G. & Grossman, O. (2020). Strategy-Stealing Is Non-Constructive.
+        ITCS 2020, LIPIcs 151, 21. Direct first-move search. DOI 10.4230/LIPIcs.ITCS.2020.21
+
+10      Galliot, F. (2025). 4-uniform Maker-Breaker and Maker-Maker games are PSPACE-complete.
+        Preprint. Unrestricted hypergraphs with four vertices per set. arXiv 2509.13819
+
+The historical label “edge geography” in [2] is easy to misread. Theorem 1.1 explicitly concerns the vertex game. The version
+of [1] with the numbered open questions is the full arXiv paper.
+
+
+
+
+MATHEMATICAL CANDIDATES      /   15 DEC 2026                                                                       18 / 20
+<PARSED TEXT FOR PAGE: 19 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                             BIBLIOGRAPHY / 11–20
+
+
+
+
+Threats, cuts and connection
+Select a reference to open its DOI, paper or source record. Preprint claims should be rechecked before publication.
+
+11     Galliot, F., Gravier, S. & Sivignon, I. (2022, revised 2026). Maker-Breaker is solved in polynomial time
+       on hypergraphs of rank 3.
+       Preprint, v5. Structural characterization and optimal play. arXiv 2209.12819
+
+12     Galliot, F. & Sénizergues, J. (2025). A unified convention for achievement positional games.
+       Preprint. Distinguishes starting positions from play after a round. arXiv 2503.18163
+
+13     Bagan, G., Deschamps, Q., Galliot, F., Mikalački, M. & Oijid, N. (2026). Token positional games.
+       Preprint. Finite token supplies and reuse. arXiv 2601.08967
+
+14     Baier, G. et al. (2010). Length-Bounded Cuts and Flows.
+       ACM Transactions on Algorithms 7(1), article 4. DOI 10.1145/1868237.1868241
+
+15     Lee, E. (2017). Improved Hardness for Cut, Interdiction, and Firefighter Problems.
+       ICALP 2017, LIPIcs 80, 92. Conditional approximation results. DOI 10.4230/LIPIcs.ICALP.2017.92
+
+16     Demaine, E. D. & Hearn, R. A. (2008). Constraint Logic: A Uniform Framework for Modeling
+       Computation as Games.
+       IEEE Conference on Computational Complexity, 149–162. Thm. 4. erikdemaine.org →
+
+17     Lehman, A. (1964). A Solution of the Shannon Switching Game.
+       Journal of the Society for Industrial and Applied Mathematics 12(4). DOI 10.1137/0112059
+
+18     Reisch, S. (1981). Hex ist PSPACE-vollständig.
+       Acta Informatica 15, 167–191. English translation linked. academic.timwylie.com →
+
+19     Huang, S.-C. et al. (2013/14). MoHex 2.0: a pattern-based MCTS Hex player.
+       Computers and Games. Learned priors and simulation policies. sites.ualberta.ca →
+
+20     Pawlewicz, J. & Hayward, R. B. (2014). Scalable Parallel DFPN Search.
+       Computers and Games, LNCS 8427, 138–150. DOI 10.1007/978-3-319-09165-5_12
+
+Research status is dated 15 December 2026. Open questions are attributed to their sources. A search that found no later
+solution cannot verify the absence of one.
+
+
+
+
+MATHEMATICAL CANDIDATES      /   15 DEC 2026                                                                      19 / 20
+<PARSED TEXT FOR PAGE: 20 / 20>
+A L Y T O N / INDEPENDENT INVESTIGATION                                                              BIBLIOGRAPHY / 21–31
+
+
+
+
+Optimization and falsification
+Select a reference to open its DOI, paper or source record. Preprint claims should be rechecked before publication.
+
+21      Adcock, A. et al. (2015). Zig-Zag Numberlink is NP-Complete.
+        Journal of Information Processing 23(3), 239–245. DOI 10.2197/ipsjjip.23.239
+
+22      Korhonen, T., Pilipczuk, M. & Stamoulis, G. (2024). Minor Containment and Disjoint Paths in
+        almost-linear time.
+        Preprint. Fixed terminal-pair count in undirected graphs. arXiv 2404.03958
+
+23      Goemans, M. X. & Williamson, D. P. (1995). Improved Approximation Algorithms for Maximum Cut
+        and Satisfiability Problems Using Semidefinite Programming.
+        Journal of the ACM 42(6), 1115–1145. math.mit.edu →
+
+24      Khot, S., Kindler, G., Mossel, E. & O’Donnell, R. (2007). Optimal Inapproximability Results for MAX-CUT
+        and Other 2-Variable CSPs?
+        SIAM Journal on Computing 37(1). Conditional result. DOI 10.1137/S0097539705447372
+
+25      Hadlock, F. (1975). Finding a Maximum Cut of a Planar Graph in Polynomial Time.
+        SIAM Journal on Computing 4(3). DOI 10.1137/0204019
+
+26      Guo, S., Fang, E. X. & Lu, J. (2026). Vector Balancing via Directional Total Variation.
+        Preprint. Reported Komlós bound, no game-theoretic inference. arXiv 2609.11189
+
+27      Sheiner, E. (2026). Unique Winning Opening Move in Three-Row Chomp.
+        Preprint. Applies to three-row rectangles. arXiv 2605.23837
+
+28      Okada, Y. (2026). The Complexity of Undirected Partizan Edge Geography.
+        Preprint. Rooted variants, including a distinct-position restriction. arXiv 2609.18330
+
+29      Sereekiatdilok, T. & Vichitkunakorn, P. (2026). Undirected edge geography games on grids.
+        Discrete Applied Mathematics 393, 280–286. DOI 10.1016/j.dam.2026.07.019
+
+30      Wang, T. T. et al. (2023). Adversarial Policies Beat Superhuman Go AIs.
+        ICML 2023, PMLR 202, 35655–35739. proceedings.mlr.press →
+
+31      Wu, D. J. (2015). Designing a Winning Arimaa Program.
+        ICGA Journal 38(1). SHARP and the Arimaa Challenge. arimaa.com →
+
+The bibliographic links point to paper versions or publication records. The pilot results, model proposals and deductions on
+pages 2, 5–8 and 12–17 are independent analysis. They have not been peer reviewed.
+
+
+
+
+MATHEMATICAL CANDIDATES      /   15 DEC 2026                                                                       20 / 20

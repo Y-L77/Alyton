@@ -35,10 +35,10 @@
 }
 \fancyhead[R]{\small\textcolor{muted}{TECHNICAL REPORT}}
 \begin{document}
-\opening{Technical report / preliminary draft}{An investigation into computationally resistant games}{Independent research project \quad $\cdot$ \quad Unreviewed working draft}
+\opening{Technical report / prototype draft}{An investigation into computationally resistant games}{Independent research project \quad $\cdot$ \quad Unreviewed working draft}
 
 \begin{abstract}
-This investigation asks whether existing mathematical research can guide the construction of a chess-inspired game in which selecting strong moves is computationally difficult while the rules remain accessible to humans. The proposed approach is to examine suitable combinatorial problems, derive game mechanics from their structure and evaluate the resulting game against relevant predecessors. This draft establishes the motivation and intended methodology; no construction or experimental result is yet reported.
+Can a game be easy to learn while its strong moves are difficult to compute? I investigate this question through mathematical game design rather than by trying to solve chess or an open problem. Several exploratory constructions revealed the difference between adding choices and changing strategic relationships. My current prototype, Supply Chess, uses an undirected defense network rooted at each king to govern capture and check. Its static blocking problem has a precise label-cut representation; this is not a hardness proof for the game itself. I report the design rationale and initial functional checks, and outline a test of practical engine resistance. No comparative engine-resistance result is yet established.
 \end{abstract}
 
 \section*{A note to the reader}
@@ -47,7 +47,7 @@ I want this paper to be readable in a sitting. I will explain the reasoning that
 \section{Introduction}
 Chess remains unsolved, but a computer does not need to solve chess to play it better than a human. That distinction is what interests me. How difficult is it to identify a good move, and can the answer be changed deliberately by designing the mathematics of the game itself?
 
-I want to begin with a mathematical problem and work backwards. Instead of adding rules merely to make a game more complicated, I will look for structures in existing research that could make strategic consequences difficult to evaluate. The challenge is to preserve simple rules and meaningful human strategy while making the computational task genuinely demanding.
+I began with a mathematical problem and tried to work backwards. Several designs made me reconsider the order of the work: an interesting theorem did not necessarily produce a game I wanted to play. I now use mathematics as a source of mechanics, test whether the mechanics are enjoyable, and investigate the surviving designs rigorously.
 
 My preference is to start from an open problem in combinatorics and optimization, though an established hardness result may provide a more useful foundation. The objective is not to solve that mathematical problem. It is to understand how its structure can be translated into a playable game, and to test whether the translation produces the intended resistance.
 
@@ -56,17 +56,37 @@ Can mathematical structure be deliberately used to design a deterministic, termi
 
 I will treat theoretical hardness and practical engine performance as distinct forms of evidence. Prior work on generalized Arimaa \cite{rin2024arimaa}, constraint logic \cite{demaine2008constraint}, and adversarial Go policies \cite{wang2023adversarial} provides initial context for the investigation.
 
-\section{Approach and scope}
-The investigation will proceed from literature and candidate problems to mathematical construction, a prototype and controlled evaluation. The intended starting point is chess on an $8\times8$ board, but the board and rules may change if the mathematical construction warrants it. The rules must be easy to understand, and every play must terminate.
+\section{What I learned from the first proposals}
+My initial AI-assisted survey examined interacting path games, hypergraph positional games, interdiction and other discrete structures. Undirected Geography is particularly interesting because a component's winning status can be easier to compute than its Grundy value, which matters when several games interact \cite{burke2021geography}. An independent AI report proposed a shared king and knight that burn squares as they move. It reported that some depth-limited mobility evaluations became worse with depth, but exact search recovered all 187 sampled winning late-game decisions. This evidence is reported, not independently reproduced. I did not select the two-token game: I wanted richer chess-like strategy.
 
-I will report unfavorable results as well as favorable ones. Human superiority over engines is desirable, but not required for the project to be informative. Any claims of improved evaluation difficulty will depend on explicit baselines, measures and experimental conditions.
+The next playable experiment, The Golden Knight, retained owned armies but introduced a shared invulnerable knight and a collapsing board. It has 29 opening moves in the supplied implementation. Double Bind instead asked players to offer pairs of empty Hex cells, with more than half a billion opening offers on its preferred board. A later vacancy-chain proposal allowed several pieces to fill successively vacated squares in a turn. I found that expanding the action space was the wrong emphasis for my design. These are exploratory constructions, not failed scientific trials: none was shown to resist a competent specialist engine, and the latter two are not the direction I want to pursue.
 
-% Subsequent sections will be written from the actual investigation:
-% Related work; mathematical construction; game rules; experiments;
-% results; discussion and limitations; conclusion.
+\section{Supply Chess: one move, a network of consequences}
+The construction I am currently exploring is simple to describe. Two friendly pieces share an undirected supply link whenever either geometrically defends the other. A piece can capture or give check only while connected to its king through such links. An isolated piece can still move quietly and may reconnect. The links are computed from geometry even if a piece is pinned or isolated. Both networks update after every move.
+
+The prototype keeps the ordinary $8\times8$ starting position, one move per turn, familiar movement and checkmate. It uses a 160-ply limit, automatic queen promotion, and no castling or en passant. Stalemate is a draw. I treat these details as provisional. An explicit ply limit makes all legal plays finite; no claim of uncomputability is possible under these rules and integer terminal utilities.
+
+Let $G_c(b)=(V_c(b),E_c(b))$ be the undirected defense graph for side $c$ at position $b$, and let $k_c$ be its king. The supplied vertices are
+\[
+S_c(b)=\{v\in V_c(b): k_c\leadsto v\text{ in }G_c(b)\}.
+\]
+Capture permission is determined in the pre-move position. A move is illegal if it leaves one's own king geometrically attacked by a supplied enemy. Supply is cheap to compute; strategic anticipation is the proposed challenge.
+
+\subsection{A mathematical connection}
+Label cut asks for the fewest labels whose removal disconnects two vertices in a graph; the general problem has substantial hardness results \cite{zhang2011labelcut}. Freeze a chess position and permit hypothetical enemy blockers on its empty squares. Each sliding defense line can be represented by a path with one edge labeled by each intermediate square, using private internal vertices. Nonblockable links are protected, and distinct witnesses are parallel paths. Removing a square label kills all the witnesses obstructed by that square. Thus a minimum blocking set for a king-to-piece connection corresponds exactly to a label cut in this auxiliary graph.
+
+This explains a potential source of positional interaction: occupying one square can disrupt multiple links at once. It does not show NP-hardness for chess-realizable graphs. In fact, the reduction goes in the opposite direction from what would be needed for such a hardness claim. Legal moves impose further restrictions, and an engine might exploit small board size, articulation points, or learned network features.
+
+\subsection{Initial observations}
+The first functional checks found that all starting pieces are supplied, but $1.\,e4$ isolates four white pieces (g1, h1, h2 and e4). In a screenshot from my own play, I initially asked why the rook on a1 was connected. Its open line to the king on e1 provides a direct link through b1, c1 and d1, even though the king cannot defend the rook in return. This is a small illustration of how familiar chess geometry acquires a new positional meaning.
+
+I found the supply concept interesting enough to play rather than merely read about it. That is qualitative feedback, not a human study. A reproducible smoke test in the repository checks these positions and key rules. The current computer uses simple material and supply-aware search. It is not a strong specialist, and no result against Stockfish is claimed.
+
+\section{What remains to be tested}
+I want to determine whether the rules create enjoyable sacrifices, alternate supply paths, reconnection tactics and meaningful skill progression. I also want to test whether graph-aware heuristics eliminate the proposed difficulty. A fair experiment must compare resource budgets, comparable rules, representative positions and strong baselines. Within-game Elo estimates may measure engine and human improvement against stable opponent pools; rating scales in different games are not directly interchangeable. Exact labels on small positions and practical continuation scores can complement rating curves. A negative result would still be useful.
 
 \section*{Draft status and attribution}
-This is the initial report, not a completed or peer-reviewed paper. No game construction or results are claimed. I use AI-assisted research, drafting, coding and critique; I am responsible for reviewing the sources, mathematics and conclusions. The evolving design record and contribution log accompany this report.
+This is a preliminary, unreviewed design report, not a completed paper or a claim of mathematical discovery. The earlier Astra reports and the present implementation were AI-assisted; I direct the project, supply gameplay feedback and am responsible for reviewing the resulting mathematics and evidence. The design record and timestamped research log preserve the source reports, decisions, limitations and next steps. The original Deep Research output was unavailable and is not used as evidence.
 
 \bibliographystyle{plain}
 \bibliography{references}

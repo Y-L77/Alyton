@@ -35,7 +35,7 @@
 }
 \fancyhead[R]{\small\textcolor{muted}{DESIGN RECORD}}
 \begin{document}
-\opening{Working investigation / 001}{Design and mathematical foundations}{Independent applied mathematical investigation \quad $\cdot$ \quad Living document}
+\opening{Working investigation / 002}{Design and mathematical foundations}{Independent applied mathematical investigation \quad $\cdot$ \quad Living document}
 
 \section{Introduction}
 I want to build a game that is easy for a human to learn but difficult for an engine to play well. Chess is the natural starting point: an engine need not solve chess to identify remarkably strong moves. Rather than simply enlarging the search tree, I want to investigate whether the mathematics underlying a game can make the strategic value of its moves difficult to extract.
@@ -60,7 +60,7 @@ Flexible & Piece movement, victory conditions, board size and geometry, and engi
 \end{tabularx}
 
 \section{A preliminary mathematical boundary}
-It is important to distinguish exact solving from practical evaluation. Suppose a generalized game family has uniformly computable initial states, effectively enumerable finite successor sets (with enumeration terminating), computable terminal utilities, and no infinite legal play.
+It is important to distinguish exact solving from practical evaluation. Suppose a generalized game family has uniformly computable initial states, effectively enumerable finite successor sets (with enumeration terminating), effectively comparable, computable terminal utilities (for example integer win/draw/loss scores), and no infinite legal play.
 
 \begin{proposition}
 For such a two-player, zero-sum, perfect-information game family, optimal play from each initial state is computable.
@@ -77,19 +77,60 @@ r(s,a)=V(s)-Q(s,a),
 \]
 where $V$ is optimal value and $Q$ is the value obtained after taking $a$, both from the current player's perspective. A move with $r(s,a)\leq\varepsilon$ is then $\varepsilon$-optimal. This is an illustrative definition, not an adopted metric; binary win/loss utilities may be too coarse for our purpose.
 
-\section{Literature and candidate investigation}
-The following are starting points for a systematic review, not a selection of the mathematical foundation. Generalized Arimaa is known to be PSPACE-hard \cite{rin2024arimaa}. Constraint logic provides a framework for expressing computation through local game rules \cite{demaine2008constraint}. Adversarial policies against Go engines illustrate the distinction between strong performance and robust evaluation \cite{wang2023adversarial}.
+\section{Literature context}
+Generalized Arimaa is known to be PSPACE-hard \cite{rin2024arimaa}; its computer challenge was nevertheless won in 2015. Constraint logic offers a framework for modeling computation through games \cite{demaine2008constraint}. Adversarial Go policies illustrate the distinction between high playing strength and robust evaluation \cite{wang2023adversarial}. These precedents motivate testing rather than assuming resistance.
 
-I will prioritize problems in combinatorics and optimization, including graph theory, discrete optimization and computational complexity. I will record the mathematical statement, known results and open questions, potential mechanics, correspondence between moves and mathematical instances, and reasons for retaining or eliminating each candidate. A famous unsolved problem is preferred, not mandatory.
+\section{From mathematical survey to game design}
+The first literature-led phase produced several plausible mathematical mechanisms, but also revealed an objective mismatch. I did not want a theorem disguised as a puzzle, or a game whose primary difficulty came from selecting a long sequence of moves. In particular, Arimaa's four-step turn was not appealing to me. I now prioritize a game that is worth playing on its own, with mathematics underlying the positional relationships. A proof of general-graph hardness is not enough if the associated board game is uninteresting or quickly handled by a specialized engine. One ordinary move per turn is a strong design preference, not an assertion that breadth is mathematically irrelevant.
 
-\section{Construction and prototype}
-No candidate or ruleset is selected. Once a construction is chosen, this section will specify the state space, legal transitions, terminal utilities and termination argument, followed by a minimal playable prototype. I will test whether beginners can learn the rules and whether increased experience produces a meaningful advantage.
+\subsection{Astra's independent investigation}
+The supplied 20-page AI-generated report (archived as \texttt{research/astra-independent.txt}) ranked eleven families. Its leading construction was shared king-and-knight Undirected Geography: either player moves either token to an unused square, closing the origin, and the first player with no move loses. The board gives at most 62 plies and 16 actions per ply. Its backup used separately owned tokens and compared longest remaining paths in isolated regions. Positional hypergraph games and short-route interdiction were reserves; bounded constraint logic was retained as a proof technique, Hex as a control, disjoint paths and edge geography deferred, and Max-Cut, discrepancy and Chomp set aside in the proposed forms.
+
+The report draws on Burke, Ferland and Teng's work on Grundy values \cite{burke2021geography}. Independent impartial components combine by XOR, even when their individual win/loss labels do not determine the joint outcome. The report proposes a four-action, promised-winning general-graph construction reducing a Grundy-value distinction to selecting the unique winning move. Neither that deduction nor its geometry-specific extension is established here. Its reported 3,840 simulation runs include 187 winning mixed king/knight decisions with 18 fresh squares. Only eight had disjoint live regions; 126 had one mobile piece. Among 44 overlapping winning pressure-play positions, the one-ply mobility evaluator reportedly missed 29.9\% of wins, versus 49.5\% at seven plies. Exact search found a winning action in all 187, at most 130,321 distinct child states. This suggests a hypothesis about weak evaluation, not resistance to strong engines. The report's code and raw data were not supplied in this conversation; its pilot has not been reproduced.
+
+\subsection{Earlier concrete proposals}
+\textbf{The Golden Knight.} Astra made a playable $9\times9$ variant with owned armies, an invulnerable shared knight, permanent gaps at vacated squares, and king capture or immobilization as the win condition. Sliders can cross gaps. The source is archived at \texttt{prototypes/golden-knight/index.html}. It preserves more chess identity than the shared-path experiment, but the shrinking board could simplify endgame search. A new opening check using the original engine confirms 29 legal actions. At depths 2, 4 and 6, its search opened 146, 2,431 and 55,116 nodes respectively and recommended e5--f7 each time. These counts are for one position and one unoptimized engine, not a chess comparison or a hardness result.
+
+\textbf{Double Bind.} Astra's six-page notes describe a $16\times16$ Hex-like connection game. Each offer selects four empty cells partitioned into two pairs; the rival keeps one of each and the offerer receives the remainder. With $m$ empty cells, the number of offers is $3\binom{m}{4}$, giving 524,377,920 opening offers on 256 cells. The notes report distance and route-width heuristics finding winning offers in 83/123 and 104/123 central-gap winning positions, respectively, while exact search found 123/123. They also propose a SAT-based safe-first-offer reduction for unrestricted graphs with many terminals, not the actual Hex geometry. I rejected this direction as the main game: the pairing is interesting, but placement gameplay and huge branching are not what I want. Only the notes were supplied; the app, solvers and data kit were not.
+
+\textbf{Vacancy chains.} A later Astra progress message proposed a normal chess move followed by other pieces filling successively vacated squares. It reported 19,848 opening sequences before deduplication, and a proposed Hamiltonian-path connection on larger boards. The final report, distinct-board count and code were not supplied. The proposal remains unadopted, since chaining moves risks repeating the multi-step-turn problem. I preserve the insight, not the reported proof as fact.
+
+\subsection{Current construction: Supply Chess}
+The current prototype is \texttt{prototypes/supply-chess/index.html}. I keep the familiar $8\times8$ starting formation, chess movement, one piece per turn and checkmate. Instead of changing the quantity of actions, I change the conditions under which pieces can attack.
+
+\begin{definition}[Supply graph]
+For a board position $b$ and color $c$, let $V_c(b)$ be the set of occupied squares of that color. Join $u,v\in V_c(b)$ by an undirected edge when either piece geometrically attacks the other's square under ordinary piece geometry, treating the first occupied square on a sliding ray as its endpoint. Pawn defense is diagonal. Ignore supply status, pins and whether an actual move to the square is legal. Write $G_c(b)$ for this graph and $k_c$ for the king's vertex. The supplied set $S_c(b)$ is the connected component containing $k_c$.
+\end{definition}
+
+\begin{definition}[Prototype rules]
+A supplied piece may capture an enemy non-king piece by its ordinary movement rule; supply is evaluated before the move. An isolated piece can move to an empty square, including a move that restores supply. After every move both supply graphs are rebuilt. A king is in check if an enemy piece that is currently supplied geometrically attacks its square. A candidate move is legal only if the moving side's king is not in check after it. Kings are never captured. A side with no legal move loses if in check and otherwise draws. The prototype omits castling and en passant, retains the initial pawn double step, automatically promotes to a queen, and draws at 160 plies if not already checkmated or stalemated. These simplifications are not permanent design decisions.
+\end{definition}
+
+The supply test is just graph connectivity: after the edges are constructed, reachability takes $O(|V|+|E|)$ time using graph traversal. The implementation uses union-find to combine connected pieces. This is intentionally cheap. The interesting task is evaluating how future moves change the network, not computing the current supplied set.
+
+\begin{proposition}[Static blocking correspondence]
+Fix the locations of all pieces in a position and allow hypothetical enemy blockers only on initially empty squares. For fixed friendly king and target piece, finding the minimum number of such squares to occupy to disconnect the target is representable as a minimum label $s$--$t$ cut with protected edges.
+\end{proposition}
+\begin{proof}
+Represent each geometric defense witness as a separate undirected path between its two friendly endpoints, with fresh private internal vertices. For a sliding witness, put one edge on the path for each initially empty intermediate square and label that edge by the square. A witness with no intermediate square (including a leaper, a pawn or adjacent king) is a protected edge. If both directions give witnesses, retain both paths. Every hypothetical blocked square deletes all edges with that label. A witness path survives exactly when its geometric link survives; connectivity among original friendly vertices is therefore identical before and after every chosen blocking set. Protected edges can be contracted or assigned a cost larger than the number of available labels. Minimizing selected square labels gives the stated correspondence.
+\end{proof}
+
+The general label-cut problem has hardness and approximation results \cite{zhang2011labelcut}. This construction is a reduction \emph{from the static chess blocking problem to label cut}, not the reverse. It does not prove chess-realizable instances are NP-hard, or that the blockers are simultaneously reachable by legal enemy moves. There are only 64 squares and at most 16 surviving friendly pieces per color. The dynamic game also allows moving and capturing the endpoints and repairing links. Cheap articulation-point, cut, material and mobility features may solve much of the practical problem. General hardness is motivation, not evidence of stronger play resistance.
+
+\subsection{First observations and verification}
+At the standard start all 32 pieces are supplied and White has 20 legal moves. After $1.\,e4$, White's knight on g1, rook on h1 and pawns on h2 and e4 are isolated. This is an observed consequence of the actual code, not a claim that $e4$ is necessarily a bad opening.
+
+The project owner's first supplied screenshot showed White's rook on a1 linked to the king on e1, despite their distance. The empty b1, c1 and d1 squares allow a direct geometric rook defense; the king need not defend the rook in return. Reconstructing the visible board and running the engine confirms this link, four isolated white pieces (b2, c2, c3, d3), and Black's isolated a4 pawn. The screenshot does not establish the move history or outcome. The owner expressed strong interest in this mechanic and asked about the rook; that is a qualitative usability observation, not a controlled human trial.
+
+The dependency-free smoke test checks the start, $e4$, reversible simulation, the reconstructed screenshot, a disconnected rook's inability to capture, legal quiet movement and reconnection, a single blocker cutting supply, check only from supplied attackers, and a legal search result. All checks passed in Node.js. The source has not been exhaustively verified. The computer is a small iterative-deepening alpha-beta search with material, positional and isolation penalties, not Stockfish.
 
 \section{Evaluation plan}
-Potential evidence includes computation required to select strong moves, evaluation accuracy, training efficiency, human--engine performance and formal hardness. No single measurement is mandatory. Relevant predecessor games, resource budgets, position sampling, ground-truth proxies and limitations will be specified before comparisons. I will distinguish worst-case mathematical results from empirical performance on representative positions.
+First, playtest whether supply networks create intuitive attacks, counterplay and strategic sacrifices without excessive frustration. Record game length, disconnect/reconnect frequency, examples of alternate supply paths, and whether players can anticipate unexpected checks. Preserve game histories and distinguish subjective enjoyment from objective outcomes. Test possible degeneracies: opening isolation, forced passive play, easily exploitable king links, and repeated quiet repositioning until the ply cap.
+
+For computation, compare ordinary chess and Supply Chess with an equivalent reduced-rule baseline (no castling/en passant, queen promotion and the same horizon). Hold hardware, time, search algorithm and training budgets fixed where feasible. Give the variant a competent specialist: connectivity, articulation points, multi-square cuts, reachability and supply-aware evaluation. Ablate these features and compare against material/mobility evaluation and learned policies. Report legal action counts, nodes and wall time, including graph computation overhead. Use solved or independently validated small positions for missed-win or regret tests, and representative human/self-play positions for practical strength. A separate Elo or Bradley--Terry fit within each game may measure strength growth against an anchored opponent pool; absolute ratings across different games are not directly comparable. Plot rating gain versus log compute and disclose pool, uncertainty and training costs. No metric or threshold is yet adopted.
 
 \section{Current status}
-The objectives and design constraints are established. Literature review, candidate elimination, construction, implementation and experimentation are pending. No original mathematical discovery or empirical result is claimed.
+Supply Chess is the active candidate for playtesting, not a final ruleset. No new hardness theorem, novel research claim, demonstrated engine resistance, verified side balance or human advantage is established. The original reports are AI-generated, their reported experiments are not independently reproduced, and the full Deep Research output was never recovered; an earlier purported shortlist is excluded from the evidence. The next step is to play and record games, identify the mechanic's weaknesses, and only then commission deeper mathematical or engine analysis if warranted.
 
 \bibliographystyle{plain}
 \bibliography{references}

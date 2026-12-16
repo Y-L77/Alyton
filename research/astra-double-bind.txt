@@ -1,0 +1,336 @@
+<PARSED TEXT FOR PAGE: 1 / 6>
+ALYTON / DOUBLE BIND                                                                                                                                                                                     01 / PLAY
+
+
+
+
+Double Bind
+You offer four spaces. Your opponent gets first pick. Can you put the pairs together so that every
+choice helps you?
+               A       B       C            D         E          F        G       H       I       J       K       L       M       N       O       P
+
+   1                                                                                                                                                      1
+
+       2                                                                                                                                                      2
+
+           3                                                                                                                                                      3
+
+               4                                                                                                                                                      4
+
+                   5                                                                                                                                                      5
+
+                       6                                                                                                                                                      6
+
+                           7                                                                                                                                                      7
+
+                               8                                                                                                                                                      8
+
+                                   9                                                          A                                                                                           9
+
+                                       10                                                                                                                                                     10
+
+                                            11                                                A                                                   B       B                                        11
+
+                                                 12                                                                                                                                                     12
+
+                                                      13                                                                                                                                                     13
+
+                                                           14                                                                                                                                                     14
+
+                                                                15                                                                                                                                                     15
+
+                                                                     16                                                                                                                                                     16
+
+                                                                              A       B       C       D       E       F       G       H       I       J   K           L       M           N        O          P
+
+
+Round 15 in simulation. Jade offers both pairs. Ember must pick one A and one B.
+
+One rule for each turn
+Offer. Jade starts. Pick two empty cells for A, then two more for B. The four cells can be anywhere. You can
+edit the pairs before sending them.
+Choose. Your rival keeps one cell from each pair. You receive the others. All four stones land together and
+stay fixed. Whoever chose now makes the next offer.
+Connect. Jade links the top and bottom. Ember links left and right. A chain runs across shared hexagon
+sides. First connection wins. A filled board always has exactly one winner [3].
+
+   A FIRST TACTIC
+
+   Find two places that would each bridge the same gap. Put them in the same pair. Your rival can take
+   only one. Then use the other pair to decide where the fight goes next.
+
+
+
+
+GAME DESIGN NOTES • 15 DEC 2026                                                                                                                                                                              01 / 06
+<PARSED TEXT FOR PAGE: 2 / 6>
+ALYTON / DOUBLE BIND                                                                                                                                                                           02 / PUZZLE 1
+
+
+
+
+Which pairings survive?
+Ember offers. Twelve spaces remain. Exactly two of the 1,485 possible offers force a win. Try the
+first endgame puzzle in the game before reading the answer on page 6.
+               A       B       C            D         E          F        G       H       I       J       K       L       M       N       O       P
+
+   1                                                                                                                                                      1
+
+       2                                                                                                                                                      2
+
+           3                                                                                                                                                      3
+
+               4                                                                                                                                                      4
+
+                   5                                                                                                                                                      5
+
+                       6                                                                                                                                                      6
+
+                           7                                                                                                                                                      7
+
+                               8                                                                                                                                                      8
+
+                                   9                                                                                                                                                      9
+
+                                       10                                                                                                                                                     10
+
+                                            11                                                                                                                                                     11
+
+                                                 12                                                                                                                                                     12
+
+                                                      13                                                                                                                                                     13
+
+                                                           14                                                                                                                                                     14
+
+                                                                15                                                                                                                                                     15
+
+                                                                     16                                                                                                                                                     16
+
+                                                                              A       B       C       D       E       F       G       H       I       J   K           L       M           N        O          P
+
+
+The open rectangle spans G7 through J9. This is central test position 20 from page 4.
+
+A smaller challenge
+Take just four of the open cells, G7, G8, I7 and H8. There are three ways to divide them into pairs. All three
+fill the same spaces. Each gives Jade a different set of replies. Only one pairing forces an Ember win.
+Imagine the reply you most want to forbid. If it takes both cells in the same pair, Jade cannot play it. If it
+takes one from each, you have left that reply available.
+
+   THE USEFUL QUESTION
+
+   Can you rule out both ways to lose with a single pair? Look for a dangerous split of the four spaces
+   into two groups. Make those groups the pairs.
+
+
+The other eight in-game puzzles each have one winning offer. You can step through them with the arrows beneath the
+board. A wrong offer reveals a counterreply, and Hint gives an exact move here.
+
+
+
+GAME DESIGN NOTES • 15 DEC 2026                                                                                                                                                                              02 / 06
+<PARSED TEXT FOR PAGE: 3 / 6>
+ALYTON / DOUBLE BIND                                                                                          03 / SEARCH
+
+
+
+
+How large is a move?
+Four clicks encode a choice of sites and a choice of which replies to deny. A solver can compress
+much of this branching, so the counting has to distinguish moves from boards.
+
+Count the decisions
+With m empty cells, choose a set of four and one of its three perfect matchings. The order within a pair
+and the order of the two pairs are irrelevant. There are four legal replies.
+
+                       Offers = 3 × C(m, 4) = m(m − 1)(m − 2)(m − 3) / 8
+
+
+ Board            Opening offers            Offer / reply histories        Distinct next boards         Max. rounds
+
+ 12 × 12          51,536,628                206,146,512                    103,073,256                  36
+
+ 16 × 16          524,377,920               2,097,511,680                  1,048,755,840                64
+
+ 20 × 20          3,152,219,700             12,608,878,800                 6,304,439,400                100
+
+Each set of four yields six possible colorings, with two stones of each color. Each coloring is available under
+exactly two matchings. This accounts for the factor of two between histories and boards.
+
+A shortcut worth giving the engine
+Group the six colorings into three complementary pairs by swapping colors. For each group let its value be
+the worse of the two outcomes for the offerer. A matching forbids exactly one entire group. The chooser
+can force the worse value of the other two.
+
+   THE MEDIAN RULE
+
+   Order the three group values from worst to best. Forbid the worst. The chooser can then force the
+   middle value. Thus the optimal pairing for any fixed four spaces has the median of the three group
+   values, even with exact future play.
+
+
+Seven rounds before a connection is possible
+Any crossing on a 16 × 16 board uses at least 16 stones, one in every row or column. Each side has only 14
+after seven rounds. Every disjoint allocation of 14 cells to each color is therefore reachable. Group two of
+each color per round and pair across colors.
+
+                C(256, 14) × C(242, 14)                ≈    7.6623 × 10^44 distinct boards
+
+Every match is finite. A computer can work backward from the wins and losses to solve it in principle. Symmetries, shared
+subtrees, bounds and good evaluations can reduce the search. The counts give no lower bound on work.
+
+
+
+
+GAME DESIGN NOTES • 15 DEC 2026                                                                                  03 / 06
+<PARSED TEXT FOR PAGE: 4 / 6>
+ALYTON / DOUBLE BIND                                                                                       04 / EVIDENCE
+
+
+
+
+When the engines get it wrong
+The strongest evidence is a failure on positions with known answers. The same test also found a
+class of endings that both simple engines handled perfectly.
+
+800 positions, all with 12 empty cells
+Start with 122 stones per side on 16 × 16. Shuffle with a fixed seed and reject completed boards. Leave
+either 12 scattered gaps or the central 3 × 4 rectangle empty. Keep 400 live boards per condition. Ember
+offers next. Any such board is reachable because earlier subsets cannot already contain a winning chain.
+For each board, label all 1,485 offers by exact minimax through at most three rounds. Count a hit only if all
+four replies preserve a forced win. The denominator is the number of positions where a winning offer
+exists. Both heuristic controls search every first offer.
+
+ Position type                     Winnable             Distance               Route width            Exact search
+
+ Scattered gaps                    77 / 400             77 / 77                77 / 77                77 / 77
+
+ Central gaps                      123 / 400            83 / 123               104 / 123              123 / 123
+
+ Central, no instant win           114 / 391            74 / 114               95 / 114               114 / 114
+
+The last row is a subset of the second. All 77 scattered wins had an offer that ended the game immediately against every
+reply. Only 9 central wins did. The construction changes the mix of tactics, so this is a descriptive comparison.
+
+What the engines can see
+Distance minimizes the number of gaps still needed, relative to the opponent. Route width also rewards
+cells on alternative shortest routes. Both score the least favorable reply with a small tie-break. Exact
+caches positions and searches to a result. It matched the labels in all 800 cases. A second Python solver
+verified the nine puzzle solutions.
+In the central set a uniformly random offer won on average 24.8% of the time on winnable boards. Eight
+boards had a single winning offer. The first puzzle had two, and the route heuristic chose an offer that lost
+under all four replies.
+
+How long a match lasts
+Luna played both sides in 24 games with different seeded random first offers. Games lasted 20–64 rounds,
+median 39. Jade won 15. Only four games reached the 12-gap test depth. Rematches let the players swap
+seats.
+
+   WHAT IS STILL UNKNOWN
+
+   These samples cannot establish side balance, enjoyment or resistance to trained players. The app
+   itself solves these endings. A larger test should measure strong engines on positions from human
+   matches, with equal thinking time.
+
+
+
+
+GAME DESIGN NOTES • 15 DEC 2026                                                                                   04 / 06
+<PARSED TEXT FOR PAGE: 5 / 6>
+ALYTON / DOUBLE BIND                                                                     05 / CONDITIONAL RESULT
+
+
+
+
+Why P versus NP enters the game
+A fast algorithm for a safe first move on general graphs would solve Boolean satisfiability. This is a
+proposed reduction for the pairing rule. It has not been peer reviewed.
+THE GRAPH VERSION
+
+Each player owns some terminals on an undirected graph. The rest are empty sites, a multiple of four.
+Keep the two-pair rule. Connect all your terminals through your own sites. Simultaneous wins or
+exhaustion without a winner give a draw.
+The standard board has one virtual terminal per shore linked to its edge cells. The proof needs many
+terminals and unrestricted wiring. Its conclusion is limited to general graphs.
+CONSTRUCTION FROM A CNF FORMULA
+
+Use k = 2t variables, padding with an unused one if needed. Assume k ≥ 2. A starts. Build these terminals
+and 12k sites, with only the links listed.
+
+ Side      Initially owned                       Empty vertices and their links
+
+ A         One hub, one terminal per variable,   For each signed literal make four identical copies. Each touches
+           one per clause                        the hub, its variable terminal and the terminals of all clauses
+                                                 containing that literal.
+
+ B         One hub and k terminals               For each terminal add four copies of a link. Each touches that
+                                                 terminal and the B hub.
+
+A must own at least k literal vertices, one for every variable. With exactly k, the hub connects every clause
+precisely when the selected signs give a satisfying assignment. B needs a link in each of k groups.
+
+Why four copies are enough
+Target k groups of four copies on your side. After any rival offer, even with arbitrary picks, you lose just
+two sites. At most two uncovered groups suffer damage. Each still has at least two copies if all uncovered
+groups were intact before the offer.
+Offer a pair from each damaged group first. Use spare pairs for untouched targets, then fillers from your
+own side. Each offer covers two groups or finishes, restoring the invariant. Fillers exist since each side has
+at least 4k sites and at most 4k − 4 have been played before the last required offer.
+
+     THE RACE
+
+     For a satisfying assignment A targets its k literal groups and offers only A sites. A finishes by its t-th
+     offer. B has had at most t − 1 offers and cannot yet have k links. If the formula is unsatisfiable, B uses
+     only B sites and wins by its t-th offer. A gets at most k literal sites and cannot connect.
+
+
+
+
+GAME DESIGN NOTES • 15 DEC 2026                                                                           05 / 06
+<PARSED TEXT FOR PAGE: 6 / 6>
+ALYTON / DOUBLE BIND                                                                                  06 / IMPLICATIONS
+
+
+
+
+From a good move to a solution
+The reduction can ask an engine for just one safe offer at a time. It never asks the engine to
+evaluate the whole graph or print a strategy tree.
+
+An oracle for one move
+Suppose a polynomial-time algorithm, on every input, returns some legal first offer and guarantees a
+non-losing one whenever A can force a win. For satisfiable input, consider any one of the four replies to
+that offer. B can use the group strategy on page 5 from the start, including after that reply. A can acquire at
+most k literal sites in total.
+If the two sites A receives include a B site, or their signs cannot extend to a satisfying assignment, B forces
+a win. Therefore every reply to a safe opening gives A two compatible signs of distinct variables. Every
+offered site can go to A in some reply. Any one site tells us a literal that can be made true.
+Read that literal, fix its variable, simplify the formula and rebuild the graph. Pad an odd variable count
+again. Choose a remaining original variable from the two received, since at most one is padding. Handle a
+constant formula directly. Iterate and check the final assignment. On an unsatisfiable input, reject
+malformed replies or a failed final check. The number of calls and total input size are polynomial.
+By Cook–Levin, this would imply P = NP [1, 2]. The proof targets a uniform worst-case guarantee. Even P ≠
+NP would allow strong heuristics, exponential-time solvers and efficient algorithms for narrower board
+families.
+
+Puzzle 1 / Answer key
+Offer G7 with G8 and I7 with H8. The other solution is H7 with H8 and J7 with I8. For the first four cells,
+the two other matchings each let Jade force a win on two of four replies. With the correct pairing Jade
+cannot keep both G7 and G8, or both I7 and H8.
+
+Sources and reproducibility
+[1] Clay Mathematics Institute, P vs NP. Open problem statement and status.
+[2] Harvard CS125, Lecture 15. Cook–Levin and Boolean satisfiability.
+[3] D. Gale, The Game of Hex and the Brouwer Fixed-Point Theorem (1979). The crossing theorem rules out two winners
+or a filled board with no winner. The offering rule is separate.
+[4] V. Gledel et al., Client-Waiter and Waiter-Client games (2024). Related fixed-role offer games. Their complexity
+bounds do not transfer automatically to this game.
+[5] G. Bodwin and O. Grossman, Strategy-Stealing is Non-Constructive (2020). Background on finding a winning move.
+Pages 5–6 give an independent argument.
+The companion kit contains all 800 positions, both solvers, match logs and rerun commands. All test results here come from
+these scripts. No Stockfish or neural engine was tested.
+
+
+
+
+GAME DESIGN NOTES • 15 DEC 2026                                                                                  06 / 06

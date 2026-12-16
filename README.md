@@ -18,9 +18,26 @@ My starting point is mathematics rather than a collection of novel rules. I inte
 - **Game model:** deterministic, perfect-information play with guaranteed termination independent of clocks.
 - **Practical design:** start from chess and an 8 × 8 board, but allow substantial changes to mechanics or board geometry when justified. Aim for approximately ten minutes of play at a reasonably fast pace.
 
+## Current playable candidate: Supply Chess
+
+**[Download the current browser prototype](prototypes/supply-chess/index.html)** (use GitHub's Download raw file control, then open the HTML locally in a modern browser; no server or installation needed).
+
+An 8 × 8 chess variant in which friendly geometric defense links form a supply network rooted at the king. A disconnected piece can move quietly but cannot capture or give check. Both networks update after every move. The present version includes a local heuristic opponent, local two-player mode, hints and visible supply links.
+
+This is the first candidate that elicited an explicitly enthusiastic response from the project owner during playtesting. It is the active exploratory design, not an adopted final ruleset or evidence of engine resistance.
+
+| Earlier direction | Status |
+| --- | --- |
+| Shared king/knight Geography and owned-path races | Mathematical inspiration; not adopted as the main game |
+| [The Golden Knight](prototypes/golden-knight/index.html) | Archived playable Astra prototype; shrinking-board and neutral-piece experiment |
+| Double Bind | Rejected as the flagship: Hex-like placement and massive offer branching |
+| Vacancy-chain chess | Preliminary Astra proposal; not adopted; finished rules/code unavailable |
+
+See [the experiment archive](research/README.md) for the earlier reports and the distinction between reported, verified and speculative results. Run `node tests/supply-smoke.cjs` and `node tests/golden-opening.cjs` from the repository root (Node.js 18+).
+
 ## Method
 
-I will investigate existing games and mathematical literature, compare and eliminate candidate problems, derive mechanics from a suitable construction, and implement a minimal prototype. I will then evaluate it through human playtesting and controlled computational experiments, revising or rejecting the design when the evidence warrants it.
+The original workflow began with a broad mathematical survey. After several proposals missed the intended chess-like feel, I shifted to iterative game design: use mathematics to generate mechanics, playtest early, and investigate the surviving design rigorously. One ordinary move per turn is now a strong preference; large action spaces are not a goal in themselves. I will evaluate promising constructions through human playtesting and controlled computational experiments, revising or rejecting them when evidence warrants it.
 
 I do not assume that worst-case complexity implies practical engine weakness. The evaluation protocol, baseline games, resource budgets and metrics will be specified before comparative experiments. Negative results belong in the record.
 
@@ -45,9 +62,9 @@ Build the LaTeX documents with `latexmk -pdf design.tex` and `latexmk -pdf paper
 
 ## Research status
 
-**Initialization · 15 December 2026**
+**Exploratory prototypes · 15 December 2026**
 
-The research direction and design constraints are established. No mathematical candidate, game rules, engine, theorem or experimental result has been finalized. This is an independent investigation, not a peer-reviewed publication.
+Supply Chess is playable and is the current candidate. A smoke test confirms its opening supply behavior, the owner's screenshot example, capture restrictions, reconnection, blocking and check. Earlier Astra results are archived as reported evidence, not independently reproduced experiments. No final ruleset, practical resistance result, new hardness theorem or human–engine advantage has been established. This is an independent investigation, not a peer-reviewed publication.
 
 The intended final outputs are a technical report, a reproducible implementation with experiments, and a video essay provisionally titled *Killing Stockfish with Mathematics*. The title is a creative framing, not a claim that any engine has already been defeated.
 
