@@ -18,22 +18,23 @@ My starting point is mathematics rather than a collection of novel rules. I inte
 - **Game model:** deterministic, perfect-information play with guaranteed termination independent of clocks.
 - **Practical design:** start from chess and an 8 × 8 board, but allow substantial changes to mechanics or board geometry when justified. Aim for approximately ten minutes of play at a reasonably fast pace.
 
-## Current playable candidate: Supply Chess
+## Current playable candidate: Golden Knight v0.3
 
-**[Download the current browser prototype](prototypes/supply-chess/index.html)** (use GitHub's Download raw file control, then open the HTML locally in a modern browser; no server or installation needed).
+**[Play Golden Knight v0.3](prototypes/golden-knight-v03/index.html)** (download the raw HTML and open locally in a browser).
 
-An 8 × 8 chess variant in which friendly geometric defense links form a supply network rooted at the king. A disconnected piece can move quietly but cannot capture or give check. Both networks update after every move. The present version includes a local heuristic opponent, local two-player mode, hints and visible supply links.
+A 9 × 9 board with a shared, nonattacking, uncapturable Golden Knight at e5. Both players can move it; pieces a knight jump away become supply roots for their friendly component. Pawns may retreat without capturing. The General moves like a knight and may swap with the neutral knight when attacked by an active enemy, using its turn. The Queen has limited sliding range. Supply fatigue gives newly disconnected pieces temporary reserve through their next own turn. The prototype has a local heuristic opponent, two-player play, hints, undo and visible supply; backward pawns and fatigue can be disabled at setup.
 
-This is the first candidate that elicited an explicitly enthusiastic response from the project owner during playtesting. It is the active exploratory design, not an adopted final ruleset or evidence of engine resistance.
-
-| Earlier direction | Status |
+| Version | Status |
 | --- | --- |
-| Shared king/knight Geography and owned-path races | Mathematical inspiration; not adopted as the main game |
-| [The Golden Knight](prototypes/golden-knight/index.html) | Archived playable Astra prototype; shrinking-board and neutral-piece experiment |
-| Double Bind | Rejected as the flagship: Hex-like placement and massive offer branching |
-| Vacancy-chain chess | Preliminary Astra proposal; not adopted; finished rules/code unavailable |
+| [Golden Knight v0.3](prototypes/golden-knight-v03/index.html) | Active experimental candidate; owner found it fun |
+| [Supply Chess](prototypes/supply-chess/index.html) | Original 8 × 8 control |
+| [Relay Chamber](prototypes/relay-chamber/index.html) | Rejected after owner playtesting; archived unchanged |
+| [Earlier Astra Golden Knight](prototypes/golden-knight/index.html) | Archived shrinking-board experiment, distinct from v0.3 |
+| Geography, Double Bind, vacancy chains | Earlier proposals retained in research archive |
 
-See [the experiment archive](research/README.md) for the earlier reports and the distinction between reported, verified and speculative results. Run `node tests/supply-smoke.cjs` and `node tests/golden-opening.cjs` from the repository root (Node.js 18+).
+[Astra's full Supply Chess audit](research/astra-supply-audit.html) is archived unchanged (download and open locally for diagrams, math and search). It found nearly identical effective branching in the original game and reduced-rule control, an endgame defect, and geometric limits on static cuts. This motivated a revised hypothesis about long-horizon, reversible and shared supply. Its reported experiments are not independently reproduced; the companion code/data were not provided.
+
+Run `node tests/v03-perft.cjs` to reproduce the baseline and v0.3 opening sequence counts (20/400/8892 vs 32/988/32027). See [the archive](research/README.md) for prior functional checks and evidence status.
 
 ## Method
 
@@ -62,9 +63,9 @@ Build the LaTeX documents with `latexmk -pdf design.tex` and `latexmk -pdf paper
 
 ## Research status
 
-**Exploratory prototypes · 15 December 2026**
+**Exploratory prototypes · 17 December 2026**
 
-Supply Chess is playable and is the current candidate. A smoke test confirms its opening supply behavior, the owner's screenshot example, capture restrictions, reconnection, blocking and check. Earlier Astra results are archived as reported evidence, not independently reproduced experiments. No final ruleset, practical resistance result, new hardness theorem or human–engine advantage has been established. This is an independent investigation, not a peer-reviewed publication.
+Golden Knight v0.3 is playable and the active experimental candidate. Original Supply Chess remains a control. Opening enumeration is reproducible, but greater breadth does not prove greater strong-move difficulty. No final ruleset, practical resistance result, new hardness theorem, verified endgame balance or human–engine advantage has been established. This is an independent investigation, not a peer-reviewed publication.
 
 The intended final outputs are a technical report, a reproducible implementation with experiments, and a video essay provisionally titled *Killing Stockfish with Mathematics*. The title is a creative framing, not a claim that any engine has already been defeated.
 
