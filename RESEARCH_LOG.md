@@ -133,3 +133,48 @@ The computability proposition in entry 000 is clarified to require effectively c
 ### Contributions / limitations / next steps
 
 The owner supplied the goal, feedback, rejection criteria, playtest screenshot and authorization to record the history. Astra supplied the independent report, Golden Knight HTML, Double Bind notes and preliminary vacancy-chain idea. The chat assistant supplied Supply Chess design and implementation, documentation, functional tests and the formal static correspondence. The owner has not yet approved a final ruleset or any experimental success threshold. Prioritize actual playtests, supply tactics and failure cases; later test against a competent graph-aware specialist under controlled budgets, with matched reduced-rule chess baselines. Elo scaling remains a proposed within-game strength metric, not a direct measure of absolute cross-game difficulty. No peer review, proven practical resistance, balance, novel hardness theorem or human superiority is claimed. Remote PDF build status must be checked separately.
+
+
+---
+
+## 003 · From supply connectivity to Golden Knight v0.3
+
+**Recorded:** 2026-12-17T02:04:10-05:00  
+**Stage:** Consolidation of the 16–17 December audit, design iterations and prototype evidence  
+**Prior commit:** `e8f4574794a7600be6bfb2b2a55bbf2d6bae9c80` (before this consolidation)  
+**Timing:** Time records the consolidation, not exact times of the preceding individual discussions.
+
+### Changes / affected files
+
+Archive the exact user-supplied Astra audit as `research/astra-supply-audit.html` (commit `60e60c6234298c868850a1c27907c9407ac433de`), rejected Relay Chamber as `prototypes/relay-chamber/index.html` (commit `e6e8161a970e40d796be2711e43cfaf1fb8897e9`), and the playable Golden Knight v0.3 as `prototypes/golden-knight-v03/index.html` (commit `f7674b261201e721a1e447d0737937ac18d07db8`). The fetched Git blob SHAs match the supplied local bytes for all three. Add `tests/v03-perft.cjs` and update `paper.tex`, `design.tex`, both READMEs and this log. Preserve previous entries, earlier prototypes and automatic LaTeX build configuration. No game source has been changed by this consolidation.
+
+### Astra findings and implications
+
+Astra's December 16 audit reports O(nm) graph rebuilds (plus dense initialization), O(n log n) sparse line construction, and cheap traversal; all 15 friendly non-kings can be disconnected by a move, but the original mechanism did not produce clear search breakdown. At depth four effective branching was 6.96 vs 7.03, visits 2732 vs 2840 and time 6.51 vs 12.46 ms for reduced-rule geometry versus Supply. A material-plus-piece-square engine finds Qc6+ and the subsequent Re8# in 1764 visits despite five activation changes. Every alpha-beta variant solved all 17 short Supply mate-in-two tasks at 5000 visits, and all six mate-in-three tasks at 250000. Exact outcome mistakes remained rare in the sampled small endings. The graph-aware engine's score versus material was 0.521 (0.375–0.646 bootstrap range). The learning pilot did not demonstrate stronger play. These shallow, small, specialist-engine comparisons are not Stockfish or human tests.
+
+The geometric bound ceil(lambda/4) <= beta <= lambda holds for frozen inert blockers after contracting uncuttable channels; four lines can be cut at one square. Only 51 of 8235 sampled active non-king targets (51/2269 finite-cut cases) saved blockers by overlapping cuts. The naive general Minimum Label Cut reduction failed. Rook mate is impossible in original Supply; a symmetric two-step diagonal king beacon is a restricted minimal repair, and the report enumerates 212240 White-to-move rook wins with a fresh budget. The repair is not adopted. A shared relay intervention changed both armies on 85/1925 moves versus 4/1933 pure blocker moves, but its rook endings mostly remained drawn and the rule differs from v0.3. Forty-four of 45 cap draws had repeated three times; retrospective threefold reduced mean length 122.1 to 86.1 plies. The 960 census, directed links, autonomous pieces, alternative movement, redundant links, safe landing and final-unit exceptions remain candidate material, not validated improvements.
+
+The report HTML is archived in full. Its referenced companion lab, raw data, code and tablebases were not supplied. An earlier assistant statement that the attachment was inaccessible was mistaken; the actual report was available and has now been read and preserved. The prior Deep Research retrieval attempt returned a plan, not a verified research result. Do not treat any reported numerical result as reproduced merely because it appears here.
+
+### Decisions and rejected alternatives (first person)
+
+With Astra's findings in mind, I decided to investigate adversarial coupling and the future value of supply, rather than relying on instantaneous network disruption. I first explored a shared king-like relay with penetrating beams alternating rook/bishop geometry every three plies. I suggested an inaccessible 2x2 or 3x3 chamber and tried the resulting clipped 9x9, 3x3 chamber prototype. I did not like it. I prefer a shared Golden Knight that can travel on the ordinary board. I rejected intersecting-line interference; a 10x10 board, hex and toroidal geometries were considered but deferred. I wanted a symmetric board with one central starting square, so I chose 9x9 and e5.
+
+- Golden Knight: both players can move it like a knight on their turn; it cannot capture or be captured, does not attack, blocks sliders, and directly supplies every piece a knight jump away, propagating through that side's ordinary components. Shared position couples both armies' optimization.
+- Backward pawns: retreat one square straight into a vacant square, no backward captures. Forward double-step may be repeated after returning home. Removes monotone advancement for quiet pawn moves and gives pawns reversible infrastructure roles.
+- General: my mounted ninth back-rank piece moves like a knight. An active enemy's geometric attack unlocks a swap with the shared knight, regardless of the General's supply, using the whole turn and respecting own king safety. Threats can expand opposing action sets and cause nonlocal changes.
+- Queen: my sketch limits orthogonal movement to three and diagonal movement to two, with blockers. A balance choice, not a hardness argument.
+- Supply fatigue: I accepted the assistant's reserve suggestion. Newly disconnected units retain capture/check through their next own turn; reserve does not itself seed other units. Reconnect to refresh. The full reserve mask belongs in game state and repetition keys.
+- Keep deterministic perfect information, royal kings, checkmate, one action per turn, 160-ply cap, automatic queen promotion, no castling/en passant. Do not adopt the beacon or threefold yet; backward pawns invalidate the old monotonic no-progress bound.
+
+I liked playing the resulting prototype. This is a qualitative owner observation only. I want the three new mechanisms and fatigue tested as hypotheses, not marketed as proven computational resistance.
+
+### Evidence and limitations
+
+Fresh local Node opening enumeration reproduced Supply 20/400/8892 and v0.3 32/988/32027 sequences at depths 1/2/3. The test script is committed. Earlier chat reported 16 random positions per version (30.38 vs 39.75 average legal moves; 19.08 vs 201.95 ms depth-two timing), 151 legal shared jumps across 32 positions (17 affecting both armies, maximum 10 affected pieces), four swaps, and approximately 20% fewer nodes with shared movement and swaps disabled. These sampling procedures and raw data were not preserved, so the numbers are recorded as previously reported exploratory evidence, not freshly verified experiments. No independent re-run of the reported full rook tablebase, timing trials or other Astra raw experiments is asserted. Prototype verification earlier in chat reported targeted tests and random play; the fresh check here is opening enumeration only.
+
+### Mathematical interpretation and next steps
+
+The static game graph is not the same as move-selection complexity. A fixed 160-ply horizon with polynomially bounded actions yields a polynomial-time generalized exhaustive algorithm, with impractical exponent; a polynomial horizon gives a PSPACE upper bound. The natural explicitly encoded finite-state generalization with infinite plays scored drawn admits an EXPTIME upper bound. None is a hardness proof. For v0.3 use board, neutral location, reserve mask, side and horizon in state; a future repetition key must include all rule-relevant rights. Reversibility can aid caching. Conditional swaps and shared activation are inexpensive to enumerate. The hypothesis is that the interaction makes long-horizon quiet decisions difficult, not that storing a richer state is itself hard.
+
+Freeze the new HTML, preserve the controls, test exact small endings and quiet decisions, match time and node budgets separately, optimize specialist engines, isolate each mechanic with ablations, and test human comprehension and skill progression. The user has not approved a final ruleset or success threshold. The owner contributed the shared knight, chamber idea, backward pawns, symmetric board, queen sketch, General and gameplay judgments; Astra contributed the audit; the chat assistant proposed supply fatigue, formalized rationale, implemented prototypes and drafted this record. Remote PDF compilation and build status need separate verification.
