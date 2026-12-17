@@ -1,7 +1,7 @@
 # Alyton PDF previews
 
-Generated from source commit [e8f4574794a7600be6bfb2b2a55bbf2d6bae9c80](https://github.com/Y-L77/Alyton/commit/e8f4574794a7600be6bfb2b2a55bbf2d6bae9c80).
+Generated from source commit [60e60c6234298c868850a1c27907c9407ac433de](https://github.com/Y-L77/Alyton/commit/60e60c6234298c868850a1c27907c9407ac433de).
 
-Built at: 2026-12-16T00:35:24Z (UTC).
+Built at: 2026-12-17T07:06:11Z (UTC).
 
 [Design document](design.pdf) · [Research paper](paper.pdf)
