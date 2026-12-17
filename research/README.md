@@ -29,3 +29,12 @@ These reproduce local functional observations and the original Golden Knight eng
 ## First owner observation
 
 The owner responded positively to the supply mechanic and provided a board screenshot, asking why the a1 rook remained supplied. The reconstructed board in the smoke test verifies the clear a1–e1 rook line. It also verifies four isolated white pieces and one isolated black piece. This is a qualitative observation from one player, not a sample of human performance.
+
+
+## 16–17 December: Astra audit and design revision
+
+- [Can an engine read the supply lines?](astra-supply-audit.html): original self-contained HTML, dated 16 December 2026. SHA-256 `c1350edcbf507a97d96b2b7368d2237682f0b154fc2a78ad07005e43289e495c`. The two supplied HTML copies are byte-identical. The report names a companion lab, C++/JavaScript source, CSVs, certificates and tablebases, but those were not supplied; results are attributed to Astra, not independently reproduced.
+- [Relay Chamber](../prototypes/relay-chamber/index.html): exact rejected experimental HTML, SHA-256 `fe2ecbdc0e9a48600db2ec6380dbf158cbc1c4a2a6387c9b94e93d56873ce156`.
+- [Golden Knight v0.3](../prototypes/golden-knight-v03/index.html): exact new experimental HTML, SHA-256 `38453382cba7e5b3e4e3c3004e033f077c11dcd5acaa9acfc85020f1ccf3d594`. Distinct from the earlier shrinking-board prototype.
+
+The updated paper and design record summarize the audit's mathematical, engine, endgame and gameplay findings and document the owner's design choices in first person. The original source, including its full tables and diagrams, is retained without edits. The opening perft check is reproducible with `node tests/v03-perft.cjs`; earlier chat timings and random-position results are exploratory reports with missing seeds/scripts. No strong-engine or population-level human conclusion has been established.
