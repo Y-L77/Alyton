@@ -38,7 +38,7 @@
 \opening{Technical report / prototype draft}{An investigation into computationally resistant games}{Independent research project \quad $\cdot$ \quad Unreviewed working draft}
 
 \begin{abstract}
-Can a game be easy to learn while its strong moves are difficult to compute? I investigate this question through mathematical game design rather than by trying to solve chess or an open problem. Several exploratory constructions revealed the difference between adding choices and changing strategic relationships. My current prototype, Supply Chess, uses an undirected defense network rooted at each king to govern capture and check. Its static blocking problem has a precise label-cut representation; this is not a hardness proof for the game itself. I report the design rationale and initial functional checks, and outline a test of practical engine resistance. No comparative engine-resistance result is yet established.
+Can a game be easy to learn while its strong moves are difficult to compute? I investigate this question through mathematical game design rather than by trying to solve chess or an open problem. Several exploratory constructions revealed the difference between adding choices and changing strategic relationships. My first playable prototype, Supply Chess, uses an undirected defense network rooted at each king to govern capture and check. Its static blocking problem has a precise label-cut representation; this is not a hardness proof for the game itself. A specialist audit challenges the initial mechanism; I then develop Golden Knight v0.3 with reversible pawns, a shared supply source, a conditional General swap and reserve supply. I report the rationale, negative results and reproducible opening counts. No comparative engine-resistance result is yet established.
 \end{abstract}
 
 \section*{A note to the reader}
@@ -62,7 +62,7 @@ My initial AI-assisted survey examined interacting path games, hypergraph positi
 The next playable experiment, The Golden Knight, retained owned armies but introduced a shared invulnerable knight and a collapsing board. It has 29 opening moves in the supplied implementation. Double Bind instead asked players to offer pairs of empty Hex cells, with more than half a billion opening offers on its preferred board. A later vacancy-chain proposal allowed several pieces to fill successively vacated squares in a turn. I found that expanding the action space was the wrong emphasis for my design. These are exploratory constructions, not failed scientific trials: none was shown to resist a competent specialist engine, and the latter two are not the direction I want to pursue.
 
 \section{Supply Chess: one move, a network of consequences}
-The construction I am currently exploring is simple to describe. Two friendly pieces share an undirected supply link whenever either geometrically defends the other. A piece can capture or give check only while connected to its king through such links. An isolated piece can still move quietly and may reconnect. The links are computed from geometry even if a piece is pinned or isolated. Both networks update after every move.
+The baseline construction is simple to describe. Two friendly pieces share an undirected supply link whenever either geometrically defends the other. A piece can capture or give check only while connected to its king through such links. An isolated piece can still move quietly and may reconnect. The links are computed from geometry even if a piece is pinned or isolated. Both networks update after every move.
 
 The prototype keeps the ordinary $8\times8$ starting position, one move per turn, familiar movement and checkmate. It uses a 160-ply limit, automatic queen promotion, and no castling or en passant. Stalemate is a draw. I treat these details as provisional. An explicit ply limit makes all legal plays finite; no claim of uncomputability is possible under these rules and integer terminal utilities.
 
@@ -82,8 +82,102 @@ The first functional checks found that all starting pieces are supplied, but $1.
 
 I found the supply concept interesting enough to play rather than merely read about it. That is qualitative feedback, not a human study. A reproducible smoke test in the repository checks these positions and key rules. The current computer uses simple material and supply-aware search. It is not a strong specialist, and no result against Stockfish is claimed.
 
+
+\section{Astra's audit: why connectivity alone is not enough}
+\label{sec:audit}
+On 16 December 2026, Astra delivered \emph{Can an engine read the supply lines?}, an independent AI-assisted audit of the original Supply Chess prototype. I preserve the supplied HTML in \texttt{research/astra-supply-audit.html}. The report is the source of the experiments in this section; its accompanying C++ code, tablebases and raw CSV files were not supplied with the HTML. I distinguish its reported results from my own reproducible checks.
+
+My initial intuition was that one move could change the status of an entire army, creating a strategically difficult dependency. The audit confirms that a single move can deactivate all 15 friendly non-king pieces in a locally legal position. However, the supply graph can be rebuilt in $O(nm)$ time on an $m\times m$ board containing $n$ pieces, excluding dense-board initialization; a sparse sorted-line implementation takes $O(n\log n)$ time. Once built, connectivity is a linear graph traversal. Neither large activation changes nor inexpensive legality alone decides the difficulty of strong-move selection.
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Reported measure & Geometry control & Supply Chess\\
+\midrule
+Median effective branching, depth 4 & 6.96 & 7.03\\
+Median visits, depth 4 & 2732 & 2840\\
+Median time, depth 4 (ms) & 6.51 & 12.46\\
+Mean visits at 15 ms & 9024 & 4827\\
+Mean completed depth at 15 ms & 4.03 & 3.53\\
+Cap draws out of 96 games & 32 & 45\\
+\bottomrule
+\end{tabular}
+\end{center}
+The geometry control is the audit's reduced-rule chess-like game, not Stockfish or fully orthodox chess. The depth-four search used 96 roots from 32 games per rule; the node and wall-time comparisons are small pilots. The near-identical effective branching and roughly doubled time suggest that much of the cost is per-node work, not failure of search pruning. This distinction changed my design direction.
+
+The report's example $Qc6^+$ disconnects three allies while activating two others, forcing $Re8^\#$ after any legal defense. Even its material-plus-piece-square searcher finds the key in 1764 visits. At 5000 visits all tested alpha--beta evaluators solved the 17 Supply mate-in-two puzzles; at 250000 visits they solved the six mate-in-three puzzles. At 3000 visits the graph-aware engine made five outcome errors among 224 split endgames, compared with three among 188 control splits. In 12 color-reversed opening pairs its score against the simple material evaluator was $0.521$ (reported bootstrap interval $[0.375,0.646]$). The small learned evaluator partly imitated a shallow teacher, but no improvement in actual play was demonstrated. These results do not prove that Supply Chess is easy, especially on quiet long-horizon choices; they provide little affirmative evidence for the proposed engine-resistance mechanism.
+
+\subsection{A geometric limitation of minimum label cut}
+Freeze a supplied component, allow inert blockers on initially empty squares, contract nonblockable links, and let $\lambda$ be the minimum number of remaining slider channels whose removal separates the king from a target. Let $\beta$ be the minimum number of occupied blocker squares. For finite costs Astra establishes
+\[
+\left\lceil\frac{\lambda}{4}\right\rceil\leq\beta\leq\lambda.
+\]
+An empty square can interrupt at most one nearest occupied pair in each of the four line families (rank, file and two diagonals). Thus $\beta$ blockers remove at most $4\beta$ channels. Conversely, choosing an interior square on every channel of a minimum cut suffices. The factor four is attained in the report's four-channel witness at d4. A unit-cost minimum cut therefore yields a factor-four approximation for this frozen problem. Among 8235 sampled supplied non-king targets, 5966 were protected against insertion-only cuts; of the remaining 2269, only 51 benefited from overlapping channels. The naive reduction from arbitrary Minimum Label Cut fails because a label cannot be represented by an unrestricted number of overlapping chess channels. Exact hardness of the restricted problem and dynamic optimal play remain open. This approximation is not a proof that either is easy.
+
+\subsection{Endgames, repetition and other candidates}
+The audit proves that king and rook cannot checkmate a bare king under the original rules. Its proposed diagonal beacon adds four unblockable king-to-ally links at offsets $(\pm2,\pm2)$ without changing attacks. This is minimal within the stated square-symmetric offset family; its retrograde enumeration reports forced wins from all 212240 locally legal White-to-move rook positions with a fresh budget. It does not settle the revised game's endings. I preserve the beacon as a repair candidate rather than silently adopt an exceptional king rule.
+
+In 45 cap draws, 44 already contained a third occurrence of a position. Retrospective threefold adjudication reduced mean length from 122.1 to 86.1 plies without interrupting the recorded mates. This is not a prospective trial. The audit also considered directed links, redundant paths, autonomous knights, new leaps, shared attackers, safe-landing captures, last-unit autonomy and randomized starts. None establishes resistance. Directed links break initial supply on all tested Chess960 ranks; of 960 undirected starts, 250 were fully connected, 44 met a stronger vulnerability screen. These are optional controls, not adopted rules.
+
+A shared nonattacking relay is particularly relevant: in artificially augmented positions, 85 of 1925 relay jumps altered both armies' activation, versus 4 of 1933 pure-blocker jumps. That relay joined adjacent or geometrically defending allies and was not the direct-activation Golden Knight described below. Its rook conversions almost entirely failed. The intervention supports cross-army coupling as an observable phenomenon, not greater strategic difficulty or a repair theorem for my new rules.
+
+\section{Design evolution: the Golden Knight experiment (v0.3)}
+With this new knowledge from Astra, I decided to add several game mechanics and change the geometry of Alyton. I no longer want to rely on the mere number of pieces affected by a move. I want decisions whose future consequences involve both players, delayed activation and reversible network construction, while keeping the turn intuitive.
+
+I first proposed a shared, uncapturable king-like piece with penetrating rook-shaped and bishop-shaped supply beams alternating every three plies. I confined it to a central $3\times3$ chamber in a clipped $9\times9$ battlefield, with ordinary pieces excluded from the chamber and sliding movement obstructed. I tried the playable Relay Chamber prototype and did not like it. It remains archived as an experimental rejection, not a measured failure of engine resistance. I preferred a shared knight that moves on the ordinary board. The new prototype uses a square $9\times9$ board with the neutral knight on e5, preserving a unique central square and symmetric board geometry. The initial rank is R, N, B, Q, K, G, N, B, R for each army, with nine pawns in front. This is symmetric across the horizontal midline, not a claim of color balance or full reflection symmetry of the armies.
+
+\subsection{Reversible pawns}
+I allow a pawn to move one square backward into a vacant square, but not to capture backward. Forward capture geometry remains unchanged. A pawn can now retreat to rebuild a severed network, and familiar pawn structures become less permanently committed. For a fixed set of surviving, unpromoted pawns define $\Phi=\sum_p a(p)$, where $a(p)$ is forward advancement. Ordinary quiet pawn moves strictly increase $\Phi$; a backward step decreases it. This removes a useful monotone structure and introduces more reversible transitions, not a hardness theorem. Transposition caching may actually benefit from additional cycles. In the prototype a pawn returning to its home rank can again double-step. I retain a fixed total cap; a no-progress counter reset by every pawn move no longer enjoys Astra's monotone-pawn bound.
+
+\subsection{The Golden Knight: adversarially coupled supply}
+I chose a shared knight, movable by either player as their entire action. It cannot capture, be captured or give check, and occupies an ordinary square, blocking sliders. Let $g$ be its position and $N(g)$ its knight-jump neighborhood. For color $c$, the set of true supply roots is
+\[
+R_c(B,g)=\{k_c\}\cup (V_c(B)\cap N(g)),\qquad
+C_c(B,g)=\bigcup_{v\in R_c(B,g)}\mathrm{Comp}_{G_c(B,g)}(v).
+\]
+The two graphs are still color-separated. A piece within knight reach becomes supplied even if disconnected from its king, and its whole friendly component is activated. One action changes the same $g$ for both networks: maximizing $|C_W|$ alone need not maximize White's prospects. A move to activate my queen can restore an enemy attack or invite the opponent to move the shared piece back. This is coupled adversarial optimization, not expensive graph traversal. The shared knight has at most eight ordinary destinations and at most 81 locations on the fixed board; a specialist can precompute its reach. Its value must come from future competing plans.
+
+\subsection{The General: a conditional nonlocal transition}
+I introduced a mounted General, drawn as a rider on a knight, with ordinary knight movement and capture. When a supplied (including reserve-powered) enemy geometrically attacks my General, I can instead swap my General with the Golden Knight. This consumes my turn, requires my king to be safe afterward, and is available regardless of whether my General itself is supplied. It is not a capture. This permits a neutral supply source to jump across the board without following a knight displacement. A threat can therefore enlarge the opponent's action set and create a counterattack far from the threatened square. The conventional intuition that a threat is intrinsically beneficial is unreliable here. The additional action is still cheap to enumerate; whether it frustrates move ordering or pruning is a question for experiment.
+
+\subsection{Supply fatigue: transient power}
+I also selected the chat assistant's suggestion of reserve supply. When true supply is lost, a unit retains capture and checking permission through its next own turn. Reserve alone does not act as a new root. Reconnection refreshes it. Write $F$ for the reserve mask and $A_c=C_c\cup(F\cap V_c)$ for active pieces. With fixed options the Markov state includes $(B,g,F,s,h)$, with $s$ the mover and $h$ remaining plies. The board alone no longer determines legal moves. For $n$ surviving pieces there are at most $2^n$ reserve assignments, not necessarily all reachable.
+
+The implementation creates reserve on loss of true connectivity, preserves a still-disconnected reserve through the opponent's action, and expires it after its owner's action unless true supply is regained. It follows the physical piece when moved. Captures use the pre-action activity mask; checks and king safety use the post-action mask after expiration. This creates a short window for a disconnected unit to attack or repair its network. Efficient updating is still possible; the intended challenge is timing and evaluation, not storing bits.
+
+\subsection{Queen, board and provisional rules}
+I limited the queen to at most three squares orthogonally or two diagonally, following my movement sketch, with normal blocking. I chose the General as the ninth back-rank piece. I consider these principally balance and identity choices; enlarging the board alone is not a convincing source of theoretical hardness. Other ordinary movement is retained, with automatic queen promotion, no castling or en passant, stalemate drawn, and checkmate preceding the 160-ply draw. Backward pawns and fatigue can be toggled at new-game setup. I did not adopt the diagonal beacon, periodic chamber or opposing-line interference. The engine in the HTML is a lightweight heuristic, not a specialist.
+
+\subsection{Initial evidence and revised hypothesis}
+I found the new game fun during informal play. That is valuable design feedback from one player, not a population study. The accompanying script \texttt{tests/v03-perft.cjs} enumerates legal opening sequences. A fresh check of the supplied files reproduced:
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+& 1 ply & 2 plies & 3 plies\\
+\midrule
+Supply Chess & 20 & 400 & 8892\\
+Golden Knight v0.3 & 32 & 988 & 32027\\
+\bottomrule
+\end{tabular}
+\end{center}
+The three-ply ratio is about 3.60. These are path counts, not distinct states or strong-move errors. The earlier chat reported shallow timing (19.08 versus 201.95 ms), 17 dual-army activation changes in 151 shared jumps, a maximum of ten changed units, four legal General swaps, and a roughly 20 percent node reduction with shared moves and swaps disabled. The sampling scripts and seeds were not preserved; I record these as exploratory reported observations, not independently reproduced measurements. In particular, the timing confounds board size, rules and engine implementation.
+
+My revised hypothesis is that reversible, history-dependent, adversarially coupled supply networks with conditional nonlocal transitions create difficult quiet decisions that a human can understand intuitively. The future network family
+\[
+\mathcal{R}_d(x)=\{(G_W(x'),G_B(x'),F(x')):x'\text{ reachable from }x\text{ within }d\text{ plies}\}
+\]
+motivates investigating resilience and repair opportunities, but ignores who controls each continuation unless alternating quantifiers are imposed. Ordinary minimax already searches these possibilities. The hypothesis requires a measured advantage over well-tuned search, not merely this notation.
+
+\subsection{Complexity and termination}
+A fixed board has a finite state space. For explicit variable boards with polynomial-time move generation and a fixed 160-ply horizon, enumerating at most $b(m)^{160}$ paths is polynomial in the input size when $b$ is polynomially bounded. A polynomially growing horizon yields a polynomial-space depth-first algorithm. For the natural finite-state generalization with no cap and infinite plays valued as draws, the board, neutral position and reserve mask give at most exponentially many states; solving reachability on that graph is in EXPTIME. These are upper bounds, not reductions or completeness claims. Generalized chess is already EXPTIME-complete; being NP-hard would not demonstrate superiority in practical play. Neither the fixed-size game nor greater opening breadth establishes any such hardness.
+
+For an automatic repetition trial, the key must include the board, side to move, neutral location, reserve mask and other rule-relevant rights, rather than the board alone. Threefold repetition over finitely many keys guarantees termination by pigeonhole. A different resettable counter would need a new proof because backward pawns can cycle. The existing cap remains the implemented termination rule.
+
+\subsection{What would count as success?}
+I will freeze v0.3 as a playable experimental snapshot, retain the original as a control, and vary shared activation, shared movement, fatigue, backward pawns and the General swap separately and in combinations. Board size and queen range should be matched where possible. I will compare optimized search at equal nodes and separately equal elapsed time, using independent positions, exact small-material action labels, quiet strategic decisions and held-out games. If $Q^*(x,a)$ is the exact outcome from action $a$ and $V^*(x)=\max_a Q^*(x,a)$, then the outcome regret is $V^*(x)-Q^*(x,a)$. A deeper heuristic is not automatically ground truth. Training a learned evaluator on outcomes and putting it inside search is an additional test. Human playtests should measure legality comprehension, time, skill progression, repetition, enjoyment and the change in the human--engine error gap. I have not established a hardness reduction, engine resistance, endgame repair or general balance for v0.3.
+
 \section{What remains to be tested}
-I want to determine whether the rules create enjoyable sacrifices, alternate supply paths, reconnection tactics and meaningful skill progression. I also want to test whether graph-aware heuristics eliminate the proposed difficulty. A fair experiment must compare resource budgets, comparable rules, representative positions and strong baselines. Within-game Elo estimates may measure engine and human improvement against stable opponent pools; rating scales in different games are not directly interchangeable. Exact labels on small positions and practical continuation scores can complement rating curves. A negative result would still be useful.
+For the new prototype I want to determine whether the rules create enjoyable sacrifices, alternate supply paths, reconnection tactics and meaningful skill progression. I also want to test whether graph-aware heuristics eliminate the proposed difficulty. A fair experiment must compare resource budgets, comparable rules, representative positions and strong baselines. Within-game Elo estimates may measure engine and human improvement against stable opponent pools; rating scales in different games are not directly interchangeable. Exact labels on small positions and practical continuation scores can complement rating curves. A negative result would still be useful.
 
 \section*{Draft status and attribution}
 This is a preliminary, unreviewed design report, not a completed paper or a claim of mathematical discovery. The earlier Astra reports and the present implementation were AI-assisted; I direct the project, supply gameplay feedback and am responsible for reviewing the resulting mathematics and evidence. The design record and timestamped research log preserve the source reports, decisions, limitations and next steps. The original Deep Research output was unavailable and is not used as evidence.
