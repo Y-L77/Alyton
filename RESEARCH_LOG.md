@@ -180,3 +180,20 @@ The static game graph is not the same as move-selection complexity. A fixed 160-
 Freeze the new HTML, preserve the controls, test exact small endings and quiet decisions, match time and node budgets separately, optimize specialist engines, isolate each mechanic with ablations, and test human comprehension and skill progression. The user has not approved a final ruleset or success threshold. The owner contributed the shared knight, chamber idea, backward pawns, symmetric board, queen sketch, General and gameplay judgments; Astra contributed the audit; the chat assistant proposed supply fatigue, formalized rationale, implemented prototypes and drafted this record. Remote PDF compilation and build status need separate verification.
 
 **Consolidation follow-up:** Refreshed both LaTeX title dates to 17 December 2026; no mathematical or gameplay changes. The PDF workflow had not returned a run for the preceding documentation commit when checked. The source files are committed; the rendered PDFs are not yet verified.
+
+
+---
+
+## 004 · A from-scratch classical-chess control
+
+**Recorded:** 2026-12-17T19:33:11-05:00  
+**Stage:** Exploratory external-engine comparison; not a controlled rating trial  
+**Prior commit:** 2d91d2cc3ae16cf3b80c6bc53ecc8fe8aca55a8b (before evidence archive)
+
+I asked GPT-6.2 (Sol 6.2 High in my notes) to implement a standalone ordinary-chess prototype and its own engine, without importing predecessor engine implementations, opening books or trained models. The engine uses established tree-search algorithms and handmade chess heuristics, not traversal alone. I wanted to see whether the same search architecture could play a familiar game before trying to argue that Alyton presents particular evaluation difficulties. Luna v0.2 adds manual opening handoff and FEN import; exact comparison of the extracted makeEngine() functions confirms identical engine code.
+
+I manually relayed matches with Chess.com's Maximum opponent (advertised 3200 in my setup). I reported two unassisted performances around 1400 with blunder-level opening reviews. One is documented as a Black loss in 29 moves, review rating 1450; the other has no retained PGN, exact rating, review or outcome in the supplied evidence. Neither unassisted game's exact time budget is confirmed. I then played the first ten White moves and gave Luna control at 11.b3 (six seconds per move). It played 23 White moves and lost at 33...Qf5#. The combined White review rated the performance 2000, accuracy 81.8%; Black received 2600 and 97.1%. The documented 550-point difference is not an Elo improvement or a causal estimate. Color, position and compute are not matched, the sample is tiny, and the 2000 review includes human moves.
+
+**Changes:** archive both HTML snapshots, two PGNs, original review screenshots, printable PNG versions and an evidence README under research/chess-baseline/ (commit 92f274808e978e0253b3299c0fab3fd9f206d87e); update paper (first person, methods, findings, move scores, figures), design record, research archive index and main README. The original screenshots are preserved; the assisted figure is cropped to the review panel. Local Node replay using Luna itself confirmed 57 and 66 legal plies, each terminal checkmate; this is not independent rule verification. No engine code was modified. This consolidation does not address the separate v0.4 adoption or Astra's later v0.3 audit.
+
+**Next:** build a matched Alyton port, use controlled openings and color pairs, record per-move node/time and move labels, calibrate playing strength separately within each game, and compare regret against exact or independently validated decisions. No resistance, reliable rating or hardness result follows from these observations. The owner conducted and supplied the games and screenshot reviews; GPT-6.2 implemented the engines and assisted with the research record. PDF workflow status is to be verified separately.

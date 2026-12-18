@@ -3,7 +3,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern,microtype}
 \usepackage{amsmath,amssymb,amsthm,booktabs,tabularx,array}
-\usepackage{xcolor,fancyhdr}
+\usepackage{xcolor,fancyhdr,graphicx}
 \definecolor{ink}{HTML}{243D53}
 \definecolor{muted}{HTML}{526473}
 \definecolor{linecolor}{HTML}{CBD5DC}
@@ -175,6 +175,68 @@ For an automatic repetition trial, the key must include the board, side to move,
 
 \subsection{What would count as success?}
 I will freeze v0.3 as a playable experimental snapshot, retain the original as a control, and vary shared activation, shared movement, fatigue, backward pawns and the General swap separately and in combinations. Board size and queen range should be matched where possible. I will compare optimized search at equal nodes and separately equal elapsed time, using independent positions, exact small-material action labels, quiet strategic decisions and held-out games. If $Q^*(x,a)$ is the exact outcome from action $a$ and $V^*(x)=\max_a Q^*(x,a)$, then the outcome regret is $V^*(x)-Q^*(x,a)$. A deeper heuristic is not automatically ground truth. Training a learned evaluator on outcomes and putting it inside search is an additional test. Human playtests should measure legality comprehension, time, skill progression, repetition, enjoyment and the change in the human--engine error gap. I have not established a hardness reduction, engine resistance, endgame repair or general balance for v0.3.
+
+
+\section{An orthodox-chess control: Luna}
+\label{sec:luna-control}
+Before claiming that Alyton defeats a search algorithm, I wanted to see how well a comparable, independently implemented algorithm could play ordinary chess. I made a prototype chess game and asked GPT-6.2 (Sol 6.2 High in my experiment notes) to implement its own engine without importing existing chess-engine code, opening books, learned networks or external chess services. I call this engine Luna. It uses established adversarial tree-search techniques and handcrafted chess heuristics. The standalone JavaScript source implements its own move generation, negamax with alpha--beta pruning, iterative deepening, quiescence search, preferred-move caching, killer and history move ordering, and a static material and positional evaluator. The two archived browser versions have identical engine-function source; the second adds opening handoff and FEN import. This is an implementation-level independence check, not a claim of originality of the algorithms or absence of chess knowledge in the generating model.
+
+\subsection{Preliminary matches, 17 December 2026}
+I manually relayed the moves between Luna and Chess.com's Maximum opponent (advertised as 3200 in my setup). In two unassisted games I observed Game Review ratings around 1400 and blunder-level opening evaluations. One complete record and screenshot establish a 1450 game rating, a poor opening summary, and a loss in 29 moves. The exact rating, PGN and screenshot of the other unassisted game are not available in the supplied evidence; the exact thinking-time settings for those two games are also unconfirmed. Thus I report the second observation as my recollection, not a verified measurement.
+
+I then played White's first ten moves myself and passed the position to Luna, which selected $11.\,b3$ as its first independent move. Its configured budget was six seconds per move. It played 23 White moves autonomously and lost to Maximum at $33\ldots Qf5^\#$. Chess.com's review assigned the combined human--Luna performance a game rating of 2000 and accuracy of 81.8\%; Maximum received 2600 and 97.1\%. The advertised opponent setting and post-game rating are different quantities.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}X l r l@{}}
+\toprule
+Condition & Luna color & Game rating & Evidence\\
+\midrule
+Unassisted, game A & Black & 1450 & PGN, review\\
+Unassisted, game B & Not recorded & $\sim1400$ & Owner report\\
+Human opening, game C & White & 2000 & PGN, review\\
+\bottomrule
+\end{tabularx}
+\end{center}
+The 550-point difference between the documented reviews is an observation, not an Elo gain. The three matches were exploratory, not randomized or matched in color, opening or confirmed compute budget. The assisted rating and accuracy include my own ten White moves; they cannot be assigned to Luna's autonomous segment. The two documented games ended in losses. I did not record the outcome of the missing game here or independently rerun Chess.com's evaluator. A website's single-game rating is not an experimentally calibrated engine rating. I therefore cannot infer that the opening assistance caused the observed difference or that Luna is a 2000-rated engine.
+
+The experiment nevertheless gives me a useful engineering control: a small general search architecture can produce nontrivial classical-chess play without reusing a mature engine. I want to transfer this architecture to Alyton, supply it with a competent variant-specific evaluator, and compare decision quality at equal node and time budgets on independently labeled positions. Cross-game Elo differences are not a valid measure by themselves. The archived source, move records and review images allow these preliminary observations to be inspected; they do not establish resistance to strong engines.
+
+\clearpage
+\subsection{Game records and review evidence}
+\label{sec:luna-evidence}
+The following move lists are transcribed from my recorded games; replay with Luna's own legal move generator confirms 57 and 66 legal plies respectively, ending in checkmate. This is a consistency check, not independent adjudication by an external engine. Importable PGNs and the original screenshots are retained in \texttt{research/chess-baseline/}. The figures are supplied review screenshots (the second is cropped to the evaluation panel for readability).
+
+\paragraph{Game A: Maximum (White) vs. Luna (Black), 1--0.}
+{\small\raggedright
+1. e4 b6 2. d4 e6 3. Nf3 Nc6 4. Bd3 Nb4 5. Be2 d5
+6. Ne5 f6 7. Bb5+ Ke7 8. a3 fxe5 9. dxe5 Ba6
+10. Ba4 Nxc2+ 11. Bxc2 h6 12. Qg4 d4 13. Bb3 Qc8
+14. Nd2 c5 15. Nc4 Qc7 16. Nd6 c4 17. Bd1 Qc5
+18. Qf4 Kd7 19. Qf7+ Ne7 20. O-O Qxe5 21. Bf4 Qf6
+22. Ba4+ b5 23. Nxb5 Bxb5 24. Bxb5+ Kc8 25. Qe8+ Kb7
+26. Qd7+ Kb6 27. Bc7+ Kc5 28. b4+ cxb3 29. Rfc1\# 1--0.\par}
+\begin{center}
+\includegraphics[width=.65\linewidth]{research/chess-baseline/unassisted-review.png}
+
+{\small Game A review. Luna (right) receives 1450 and the opening summary is marked with a double question mark.}
+\end{center}
+
+\clearpage
+\paragraph{Game C: human opening / Luna (White) vs. Maximum (Black), 0--1.}
+{\small\raggedright
+1. e4 c5 2. Nc3 d6 3. Nf3 Nf6 4. d3 e5
+5. g3 Be7 6. Bg2 Be6 7. Ng5 Bg4 8. f3 Bd7 9. f4 Nc6
+10. O-O O-O \textbf{11. b3} exf4 12. Bxf4 Ng4 13. Nf3 Bf6
+14. Nb5 Qb6 15. c4 Bxa1 16. Qxa1 Nb4 17. Bxd6 Bxb5
+18. Bxf8 Rxf8 19. cxb5 Nxd3 20. Bh3 Ne3 21. Rb1 Rd8
+22. a4 Qg6 23. Nd2 Nf4 24. Bf5 Qh5 25. Qb2 Ne2+
+26. Kf2 Nxf5 27. exf5 Qxh2+ 28. Kf3 Rd3+ 29. Ke4 Qxg3
+30. Qxg7+ Kxg7 31. f6+ Kg6 32. Nf3 Qxf3+ 33. Ke5 Qf5\# 0--1.\par}
+\begin{center}
+\includegraphics[width=.55\linewidth,height=.58\textheight,keepaspectratio]{research/chess-baseline/assisted-review.png}
+
+{\small Game C review, cropped to the analysis panel. White includes ten human-selected opening moves; Luna begins at the bold move.}
+\end{center}
 
 \section{What remains to be tested}
 For the new prototype I want to determine whether the rules create enjoyable sacrifices, alternate supply paths, reconnection tactics and meaningful skill progression. I also want to test whether graph-aware heuristics eliminate the proposed difficulty. A fair experiment must compare resource budgets, comparable rules, representative positions and strong baselines. Within-game Elo estimates may measure engine and human improvement against stable opponent pools; rating scales in different games are not directly interchangeable. Exact labels on small positions and practical continuation scores can complement rating curves. A negative result would still be useful.

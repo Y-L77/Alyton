@@ -36,6 +36,10 @@ A 9 × 9 board with a shared, nonattacking, uncapturable Golden Knight at e5. Bo
 
 Run `node tests/v03-perft.cjs` to reproduce the baseline and v0.3 opening sequence counts (20/400/8892 vs 32/988/32027). See [the archive](research/README.md) for prior functional checks and evidence status.
 
+## Classical-chess engine control
+
+[Chess baseline experiment](research/chess-baseline/README.md): playable independent Luna engine, opening-handoff version, two PGNs and the original review screenshots. Two unassisted performances were reported near 1400 (one documented at 1450); a human-assisted opening game was rated 2000 in Game Review. These are preliminary single-game estimates, not measured Elo or evidence of Alyton resistance.
+
 ## Method
 
 The original workflow began with a broad mathematical survey. After several proposals missed the intended chess-like feel, I shifted to iterative game design: use mathematics to generate mechanics, playtest early, and investigate the surviving design rigorously. One ordinary move per turn is now a strong preference; large action spaces are not a goal in themselves. I will evaluate promising constructions through human playtesting and controlled computational experiments, revising or rejecting them when evidence warrants it.

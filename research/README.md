@@ -38,3 +38,8 @@ The owner responded positively to the supply mechanic and provided a board scree
 - [Golden Knight v0.3](../prototypes/golden-knight-v03/index.html): exact new experimental HTML, SHA-256 `38453382cba7e5b3e4e3c3004e033f077c11dcd5acaa9acfc85020f1ccf3d594`. Distinct from the earlier shrinking-board prototype.
 
 The updated paper and design record summarize the audit's mathematical, engine, endgame and gameplay findings and document the owner's design choices in first person. The original source, including its full tables and diagrams, is retained without edits. The opening perft check is reproducible with `node tests/v03-perft.cjs`; earlier chat timings and random-position results are exploratory reports with missing seeds/scripts. No strong-engine or population-level human conclusion has been established.
+
+
+## 17 December: independent classical-chess control
+
+[Chess baseline experiment](chess-baseline/README.md) preserves both engine sources, two available PGNs and the original review screenshots. The second unassisted game is reported but its artifacts are missing. The paper reproduces the two move lists and review figures. No actual Elo or causal opening effect is established.
