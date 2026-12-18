@@ -284,3 +284,40 @@ dl{font-size:1rem}
 .sq .piece{transition:none!important}
 .lift .piece{will-change:transform;filter:none}
 .sq.dot:after,.sq.target:after{pointer-events:none}
+
+/* Home and direct rulebook */
+.home{width:min(1120px,100%);margin:clamp(18px,5vh,62px) auto 35px}
+.homeHero{display:grid;grid-template-columns:1.07fr .93fr;align-items:center;gap:clamp(26px,6vw,90px)}
+.homeCopy h1{font-size:clamp(4rem,9vw,7.6rem);line-height:.95;letter-spacing:-.075em;margin:.15em 0 .23em}
+.homeCopy p:not(.kicker){max-width:36rem;color:var(--muted);font-size:1.05rem}
+.homeCopy p.homeLead{font:clamp(1.45rem,2.7vw,2.35rem)/1.25 var(--serif);color:var(--fg);margin-bottom:1rem}
+.homeActions{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:30px}
+.homeActions .primary{padding:.85rem 1.2rem}
+.secondaryAction{display:inline-flex;align-items:center;gap:7px;font-size:.94rem}
+.homeBoard{max-width:440px;width:100%;justify-self:end}
+.homeBoard .board{cursor:default;touch-action:auto;border:1px solid var(--line);box-shadow:0 20px 60px #0003}
+.homeBoard .sq{cursor:default}
+.homeBoardNote{display:flex;align-items:center;gap:8px;color:var(--muted);padding:10px 2px;font-size:.82rem}
+.homeBoardNote span{margin-left:auto;font-variant-numeric:tabular-nums}
+.homeMenu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:45px}
+.homeMenu a{display:block;border-top:1px solid var(--line);padding:18px 0;color:var(--fg);text-decoration:none}
+.homeMenu h2{font-size:1.45rem;margin:.3em 0}
+.homeMenu p{font-size:.91rem;color:var(--muted);max-width:27ch}
+.homeMenu a:hover h2{color:var(--accent)}
+.soon{display:inline-block;font-size:.73rem;color:var(--accent);border:1px solid var(--line);padding:2px 8px;border-radius:20px}
+.rules .ruleStatus,.rules .rulePieces{font:1rem/1.55 var(--font)}
+.ruleStatus{padding:0 14px;background:var(--panel);border:1px solid var(--line);border-radius:5px}
+.ruleStatus p{display:grid;grid-template-columns:14px 86px 1fr;gap:9px;align-items:baseline}
+.ruleStatus .disc{width:12px;height:12px;align-self:start;margin-top:5px}
+.ruleStatus span,.rulePieces p{color:var(--muted)}
+.rulePieces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+.rulePieces>div{display:flex;align-items:flex-start;gap:12px;padding:15px 0;border-top:1px solid var(--line)}
+.rulePieces .piece{width:58px;flex:none;background:var(--dark);border-radius:3px}
+.rulePieces h3{font-size:1rem;margin:0}.rulePieces p{font-size:.92rem;margin:.3em 0}
+.lowkey{max-width:570px;font:1.04rem/1.7 var(--font)!important;padding-top:28px}
+.creditMark{width:84px;margin-bottom:18px}.creditMark .piece{width:100%}
+.lowkey h1{font:2.5rem/1.1 var(--font);letter-spacing:-.04em}
+.creditLinks{display:flex;gap:24px;align-items:center;margin:28px 0}
+.lowkey details{color:var(--muted);font-size:.85rem!important}
+@media(max-width:900px){.homeHero{gap:25px}.homeMenu{margin-top:25px}.homeCopy h1{font-size:clamp(3.6rem,10vw,5.5rem)}}
+@media(max-width:600px){.home{padding:10px 9px}.homeHero{grid-template-columns:1fr}.homeBoard{justify-self:center;max-width:300px}.homeMenu{grid-template-columns:1fr;gap:0}.homeMenu a{padding:13px 0}.homeActions{margin-top:20px}.rulePieces{grid-template-columns:1fr}.ruleStatus p{grid-template-columns:12px 72px 1fr;gap:6px}.ruleStatus{padding:0 8px}nav{gap:5px}nav a{font-size:.78rem}}

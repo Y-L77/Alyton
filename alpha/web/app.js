@@ -1,15 +1,15 @@
 import {initial,diagram,graph,coord,code,from,to,legal,candidates,replay,key,inCheck,cell,uci,TYPES,after,step,jumps,RULE,LEGACY_RULE,castleMove} from '/shared/rules.js'
 import {piece,logo,icon,avatar,scene} from '/art.js'
-import {lessonAt,lessons,about,credits} from '/book.js'
+import {rulesPage,about,credits} from '/book.js'
 const $=s=>document.querySelector(s),main=$('#main'),pop=$('#pop')
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const I=icon,B=(a,t,c='',extra='')=>'<button data-do="'+a+'" class="'+c+'" '+extra+'>'+t+'</button>'
 const tool=(a,i,title,on=false)=>B(a,I(i,19),'tool '+(on?'on':''),'title="'+title+'" aria-label="'+title+'"')
 const link=(n,l,i='')=>'<a href="#'+n+'" class="'+(page===n?'active':'')+'">'+(i?I(i):'')+l+'</a>'
 const setTitle=t=>document.title=t+' · Alyton'
-const colors=['White','Black'],modeNames={local:'Pass & play',bot:'Computer',private:'Invite a friend',casual:'Casual',rated:'Rated'}
+const colors=['White','Black'],modeNames={local:'Pass & play',bot:'Vs bot',private:'Invite a friend',casual:'Casual',rated:'Rated'}
 const settings={theme:'ink',board:'auto',pieces:'carved',sound:'wood',links:'all',backdrop:'scene',motion:'auto'}
-let prefs={...settings},me={},page='play',part='',game=null,record=replay([]),index=0,selected=-1,flip=false,delay=0,timer=0,job=null,thinking=false,hint=null,offline=false,locked=false,epoch=0,analysisBase=[],studyRule=RULE,puzzle=0,skip=false,studyTitle='',pending='',pendingMove=null,did=false,lessonPly=0
+let prefs={...settings},me={},page='home',part='',game=null,record=replay([]),index=0,selected=-1,flip=false,delay=0,timer=0,job=null,thinking=false,offline=false,locked=false,epoch=0,pendingMove=null
 let setup={mode:'bot',color:'white',budget:1000,clock:'0',base:300,inc:2,observe:false,target:''}
 const here=()=>record.positions[index]
 async function api(path,data){
@@ -29,11 +29,11 @@ function modal(title,body){
 }
 function failure(e){let msg=e.message||'Unable to connect.';if(pop.open&&$('.failure'))$('.failure').textContent=msg;else say(msg)}
 function nav(){
- $('#header').innerHTML=`<div class="head"><a class="brand" href="#play">${logo()}Alyton</a>
- <nav>${link('play','Play')}${link('learn','Learn')}${link('study','Analysis')}${link('games','Games')}${link('about','Notebook')}</nav>
- <div class="account">${tool('friends','friends','Friends and invitations')}${tool('style','theme','Appearance')}${me.user?B('profile',avatar(me.user.avatar)+'<span>'+esc(me.member?me.user.name:'Guest')+'</span>','user'):''}
+ $('#header').innerHTML=`<div class="head"><a class="brand" href="#home">${logo()}Alyton</a>
+ <nav>${link('home','Home')}${link('play','Vs bot')}${link('multiplayer','Multiplayer')}${link('learn','Rules')}${link('games','Games')}</nav>
+ <div class="account">${tool('style','theme','Appearance')}${me.user?B('profile',avatar(me.user.avatar)+'<span>'+esc(me.member?me.user.name:'Guest')+'</span>','user'):''}
  ${me.member?'':me.canReturn?B('return','Sign in','signin'):'<a class="signin" href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in</a>'}</div></div>`
- $('#footer').innerHTML=`<span>Golden Knight <i id="rulesVersion">v0.5</i></span>${link('about','About')}${link('credits','by lunai')}${B('privacy','Privacy','link')}${B('report','Report an issue','link')}${me.admin?link('admin','Admin'):''}`
+ $('#footer').innerHTML=`<span>Golden Knight <i id="rulesVersion">v0.5</i></span>${link('about','Design')}${link('credits','Credits')}${B('privacy','Privacy','link')}${B('report','Report an issue','link')}${me.admin?link('admin','Admin'):''}`
 }
 function apply(){
  Object.entries(prefs).forEach(([k,v])=>document.body.dataset[k]=v)
@@ -183,9 +183,7 @@ function renderBoard(motion=false,selectionOnly=false){
  const p=here()
  $('#rulesVersion').textContent=p.rights==null?'v0.4':'v0.5'
  const existing=position.firstElementChild
- let next=page==='learn'?code(record.moves[lessonPly]||'a1a1'):hint?.move??-1
- if(page==='learn'&&record.moves.length===lessonPly)next=-1
- const html=board(p,selected,flip,prefs.links,record.events[index-1]?.m??-1,next,false,existing)
+ const html=board(p,selected,flip,prefs.links,record.events[index-1]?.m??-1,-1,false,existing)
  if(html!==null)position.innerHTML=html
  if(!selectionOnly){
   $('#north').innerHTML=bar(flip?1:-1);$('#south').innerHTML=bar(flip?-1:1)
@@ -212,22 +210,24 @@ function stage(){
 }
 const group=(key,values,val)=>'<div class="segments">'+values.map(([k,t])=>B('pick',t,String(k)===String(val)?'chosen':'','data-field="'+key+'" data-value="'+k+'" aria-pressed="'+(String(k)===String(val))+'"')).join('')+'</div>'
 const choose=(name,values,v,attr='')=>'<select name="'+name+'" aria-label="'+name+'" '+attr+'>'+values.map(([k,t])=>'<option value="'+k+'" '+(v==k?'selected':'')+'>'+t+'</option>').join('')+'</select>'
+function home(){
+ main.innerHTML=`<article class="home"><div class="homeHero"><section class="homeCopy"><p class="kicker">Golden Knight · alpha</p><h1>Alyton</h1><p class="homeLead">Chess, with a shared knight and an army held together by connections.</p><p>Keep your pieces supplied, break your opponent’s links, and watch the board change with a single move.</p><div class="homeActions"><a class="primary" href="#play">${I('play',20)} Play vs bot</a><a href="#learn" class="secondaryAction">Read the rules ${I('step',15)}</a></div></section><div class="homeBoard">${board(initial(),-1,false,'all',-1,-1,true)}<div class="homeBoardNote"><i class="disc live"></i> Golden Knight <span>9 × 9</span></div></div></div><div class="homeMenu"><a href="#multiplayer"><span class="soon">Coming soon</span><h2>Multiplayer</h2><p>Play against other people. Still in development.</p></a><a href="#games"><h2>My games</h2><p>Continue a game or look back at past moves.</p></a><a href="#about"><h2>Behind the design</h2><p>Why this game exists and the math behind it.</p></a></div></article>`
+}
+function multiplayerPage(){
+ main.innerHTML=`<article class="reading multiplayer"><div class="widepic">${scene()}</div><p class="kicker">Coming soon</p><h1>Multiplayer</h1><p class="lead">Playing Alyton with other people is next on the list.</p><p>For now, try the bot and get familiar with the rules.</p><a class="primary" href="#play">Play vs bot</a></article>`
+}
 function setupPanel(){
- const d=setup,queue=['casual','rated'].includes(d.mode)
- return `<div class="sidebox"><div class="scenery">${scene()}<div><small>Golden Knight</small><h1>New game</h1></div></div>
- <section class="setup"><div class="modes">${[['bot','ai','Computer'],['local','friends','Local'],['private','invite','Private'],['casual','online','Online']].map(([k,i,l])=>B('mode',I(i,22)+l,(queue?'casual':d.mode)===k?'chosen':'','data-mode="'+k+'"')).join('')}</div>
- ${d.target?'<p>Challenge '+esc(d.target)+'</p>':''}
- ${d.mode==='bot'?'<label>Opponent <span>Aster 1.0</span></label>'+group('budget',[[250,'Quick'],[1000,'Steady'],[3500,'Deep'],[8000,'8 sec']],d.budget):queue?'<label>Match type</label>'+group('mode',[['casual','Casual'],['rated','Rated']],d.mode):'<p>'+ (d.mode==='local'?'Play both sides on this device.':'Share a private seat with a friend. The clock starts when they join.')+'</p>'}
+ const d=setup
+ return `<div class="sidebox"><div class="scenery">${scene()}<div><small>Golden Knight</small><h1>${d.mode==='local'?'Local game':'Vs bot'}</h1></div></div>
+ <section class="setup"><div class="modes">${[['bot','ai','Vs bot'],['local','friends','Local']].map(([k,i,l])=>B('mode',I(i,22)+l,d.mode===k?'chosen':'','data-mode="'+k+'"')).join('')}</div>
+ ${d.mode==='bot'?'<label>Opponent <span>Aster 1.0</span></label>'+group('budget',[[250,'Quick'],[1000,'Steady'],[3500,'Deep'],[8000,'8 sec']],d.budget):'<p>Play both sides on this device.</p>'}
  <label>Time control ${I('clock',16)}</label>
  ${group('clock',[['0','Untimed'],['180','3 + 2'],['300','5 + 0'],['600','10 + 0'],['custom',I('gear',17)+'<span class="sr">Custom</span>']],d.clock)}
  ${d.clock==='custom'?'<div class="custom"><label>Seconds per side<input name="base" type="number" min="10" max="10800" value="'+d.base+'"></label><label>Increment (s)<input name="inc" type="number" value="'+d.inc+'" min="0" max="120"></label></div>':''}
- ${!queue&&d.mode!=='local'?'<label>Your side</label>'+group('color',[['white','<i class="disc white"></i>White'],['random','<i class="disc half"></i>Random'],['black','<i class="disc black"></i>Black']],d.color):''}
- ${queue||d.mode==='private'?'<label class="check"><input name="observe" type="checkbox" '+(d.observe?'checked':'')+'>Allow spectators with the link</label>':''}
- ${B('start',I('play',18)+(queue?'Find opponent':d.mode==='private'?'Create invitation':d.mode==='local'?'Start local game':'Play against Aster'),'primary wide')}
- </section></div>
- <a class="learnrow" href="#learn">${I('learn',24)}<div><b>First time here?</b><span>Learn Alyton on the board</span></div>${I('step',17)}</a>`
+ ${d.mode==='bot'?'<label>Your side</label>'+group('color',[['white','<i class="disc white"></i>White'],['random','<i class="disc half"></i>Random'],['black','<i class="disc black"></i>Black']],d.color):''}
+ ${B('start',I('play',18)+(d.mode==='local'?'Start local game':'Start game'),'primary wide')}
+ </section></div><a class="learnrow" href="#learn">${I('learn',24)}<div><b>New here?</b><span>Read the rules</span></div>${I('step',17)}</a>`
 }
-
 function history(){
  let list=record.events.map((e,i)=>(i%2?'':'<span>'+(i/2+1)+'.</span>')+B('seek',esc(e.label),index===i+1?'chosen':'','data-to="'+(i+1)+'"')).join('')
  return '<div class="moves">'+(list||'<div class="empty">Moves will appear here.</div>')+'</div><div class="strip">'+tool('first','first','Start position')+tool('prev','prev','Previous move')+'<span>'+index+' / '+record.events.length+'</span>'+tool('next','step','Next move')+tool('last','last','Last move')+'</div>'
@@ -242,20 +242,7 @@ function panel(){
  const onlineGame=online()
  if(page==='play'&&!game){box.innerHTML=setupPanel();return}
  const viewing=index!==record.events.length
- const progress='<div class="progress"><i style="width:'+((puzzle+(lessonPly/Math.max(1,record.moves?.length||1)))/lessons.length*100)+'%"></i></div>'
- if(page==='learn'){
-  let done=lessonPly===record.moves.length,move=record.moves[lessonPly]
-  box.innerHTML='<div class="sidebox pad tutorial"><p class="kicker">Learn · '+(puzzle+1)+' of '+lessons.length+'</p>'+progress+'<h1>'+record.title+'</h1><p>'+(done?record.reward:record.task)+'</p><div class="task">'+(done?I('check')+' Lesson complete':side(here().s)+' · '+move.slice(0,2)+' to '+move.slice(2))+'</div>'+(done?'<a class="primary wide" href="'+(puzzle===lessons.length-1?'#play':'#learn/'+(puzzle+1))+'">'+(puzzle===lessons.length-1?'Play a game':'Next lesson')+'</a>':'')+B('restart','Restart lesson','wide')+choose('lesson',lessons.map(([s],i)=>[i,(i+1)+' · '+s]),puzzle)+'</div>'
-  return
- }
- if(page==='study'){
-  const score=hint?.score*here().s
-  box.innerHTML=`<div class="sidebox pad"><p class="kicker">Analysis · ${esc(studyTitle||'New line')}</p><h1>${positionTitle()}</h1>
-  <div class="hint">${thinking?'Searching…':hint?(hint.depth?'White evaluation '+(Math.abs(score)>99000?'· forced mate':(score>0?'+':'')+(score/100).toFixed(2)):'No completed depth')+'<strong>'+hint.pv?.map(uci).join('  ')+'</strong>'+info(hint):'Move either side to try a variation. The original game stays intact.'}</div>
-  ${B('evaluate',I('star')+' '+(thinking?'Stop search':'Evaluate position'),'primary wide')}
-  ${history()}<div class="row">${B('reset','Main line')}${B('import','Import')}${B('export','Export')}</div>
-  <small>Heuristic estimate · 3.5 seconds · positive favors White</small></div>`
- }else if(game.phase==='wait'||game.phase==='invite'){
+ if(game.phase==='wait'||game.phase==='invite'){
   const waiting=game.phase==='wait',queued=['casual','rated'].includes(game.mode)
   box.innerHTML=`<div class="sidebox pad"><p class="kicker">${modeNames[game.mode]} · ${fmt(game.base,game.inc)}</p><h1>${waiting?queued?'Finding a player…':'Waiting for a friend':esc(game.name)+' invites you'}</h1>
   <p>${waiting?queued?'Keep this tab open. You will be paired with the next player using this clock and match type.':'Send the game link to the person you want to play. The invitation lasts one day.':'You will take the open seat. The clock starts when you join.'}</p>
@@ -271,25 +258,25 @@ function panel(){
   ${history()}<div class="hint">${ev?(ev.jump?'Golden Knight':ev.swap?'General swap':ev.label)+' · '+ev.live+'/'+ev.total+' supplied · '+ev.tired+' reserve'+info(ev.engine):'Select a piece to inspect its supply path.'}</div>
   ${viewing&&playing?B('last','Return to live play','primary wide'):''}
   ${playing&&mine?'<div class="row">'+(game.mode==='bot'?'':B(onlineGame?'offer':'agree','Draw','',invite?'disabled':''))+B('resign',I('flag',15)+'Resign')+'</div>':''}
-  ${!playing?(mine?B('rematch',onlineGame?'Invite to casual rematch':'Rematch','primary wide'):'')+'<div class="row">'+B('analyse','Analyze')+B('export','Export')+'</div>':''}
-  ${game.observe?B('share','Copy spectator link','wide'):''}<a class="subtle" href="#play">${playing?'Back to lobby · game stays live':'New game'}</a></div>`
+  ${!playing?(mine&&!onlineGame?B('rematch','Rematch','primary wide'):'')+'<div class="row">'+B('export','Export')+'</div>':''}
+  ${game.observe?B('share','Copy spectator link','wide'):''}<a class="subtle" href="#play">${playing?'Back to setup · game stays live':'New game'}</a></div>`
  }
  let list=$('.moves');if(list){let v=list.querySelector('.chosen');list.scrollTop=v?v.offsetTop-list.offsetTop-list.clientHeight/2:0}
 }
 function stop(){
- if(job)job.terminate();job=null;thinking=false;hint=null
+ if(job)job.terminate();job=null;thinking=false
 }
-function compute(study){
+function compute(){
  stop();thinking=true;panel()
  const w=new Worker('/worker.js',{type:'module'});job=w
  w.onmessage=({data})=>{
   if(job!==w)return
   stop()
-  if(study){hint=data;panel();renderBoard()}
-  else if(data.move>=0)act('move',{m:data.move,info:data})
+  if(data.move>=0)act('move',{m:data.move,info:data})
+  else panel()
  }
  w.onerror=()=>{stop();say('Search stopped. Reload to retry.');panel()}
- w.postMessage({p:study?here():record.p,keys:record.keys.slice(0,study?index+1:undefined),ms:study?3500:game.budget})
+ w.postMessage({p:record.p,keys:record.keys.slice(),ms:game.budget})
 }
 function accept(data,presented=false){
  if(game&&game.id===data.id&&game.rev>data.rev)return
@@ -315,7 +302,7 @@ function accept(data,presented=false){
  if(!$('#table'))stage()
  else{renderBoard(play&&!watch&&!presented);panel()}
  if(play&&!presented){const e=data.events.at(-1);note(e.check?'check':e.jump||e.swap?'jump':e.cap?'capture':'wood')}
- if(botTurn()&&!job)compute(false)
+ if(botTurn()&&!job)compute()
 }
 function historyURL(id){window.history.replaceState(null,'','#play/'+id)}
 // Optimistic presentation only; persistence, clocks and results remain authoritative.
@@ -363,47 +350,32 @@ async function poll(my){
  }catch(e){if(my===epoch){offline=true;panel()}}
  if(my===epoch)timer=setTimeout(()=>poll(my),offline?3000:document.hidden?5000:online()?1100:2000)
 }
-async function startGame(move){
+async function startGame(){
  if(locked)return
  if(!me.user)return register()
- if(setup.mode==='rated'&&!me.member)return signIn()
- let data={...setup};if(data.clock!=='custom'){data.base=+data.clock;data.inc=data.base===180?2:0}
- if(data.mode==='rated'&&!data.base)return say('Choose a clock for rated play.')
+ const data={...setup};if(data.clock!=='custom'){data.base=+data.clock;data.inc=data.base===180?2:0}
  const my=epoch;locked=true
+ const button=$('#panel [data-do="start"]')
+ if(button){button.disabled=true;button.textContent='Starting…'}
  try{
-  let r=await api('create',data);setup.target=''
+  const r=await api('create',data)
   if(my!==epoch)return
-  if(Number.isInteger(move)&&['local','bot'].includes(r.mode)&&r.mine===1)r=await api('act',{id:r.id,op:'move',m:move,rev:r.rev})
-  location.hash='play/'+r.id
- }finally{locked=false}
+  setup.target='';accept(r)
+  clearTimeout(timer);timer=setTimeout(()=>poll(my),1000)
+ }catch(e){if(my===epoch){panel();failure(e)}}
+ finally{if(my===epoch)locked=false}
 }
 function navigate(n){
  if(locked)return
- if(page==='study')stop()
  selected=-1;index=Math.max(0,Math.min(n,record.events.length));renderBoard();panel()
-}
-function lesson(){
- record=lessonAt(puzzle,lessonPly);index=lessonPly
- selected=-1
 }
 function hit(i){
  if(locked)return
  const p=here(),m=selected*81+i
  if(selected>=0&&selectedMoves(p,selected).includes(m)){
-  if(page==='learn'){
-   if(uci(m)!==record.moves[lessonPly])return say('Try the squares marked in gold.')
-   lessonPly++;lesson();note('jump');renderBoard(true);panel();return
-  }
-  if(page==='study'){
-   if(index===record.events.length&&record.end)return say('This line has ended. Go back one move.')
-   stop();record=replay([...record.events.slice(0,index),m],record.positions[0]);index++;selected=-1;note();renderBoard(true);panel();return
-  }
-  if(!game){
-   if(setup.mode==='local'||setup.mode==='bot'&&setup.color==='white')return startGame(m).catch(failure)
-   return say('Start the game in the setup panel first.')
-  }
-  if(!isLive()||index!==record.events.length)return say(isLive()?'Return to live play first.':'Open Analysis to try a different line.')
-  if(botTurn()||online()&&game.mine!==p.s)return say('You can inspect supply while waiting.')
+  if(!game)return say('Start a game first.')
+  if(!isLive()||index!==record.events.length)return say(isLive()?'Return to live play first.':'This game is finished.')
+  if(botTurn()||online()&&game.mine!==p.s)return
   return act('move',{m})
  }
  selected=(i===p.r||p.b[i])&&selected!==i?i:-1
@@ -432,7 +404,7 @@ function customize(k,v){
 
 function signIn(){
  if(me.canReturn){modal('Sign in',B('return','Return to your profile','primary wide'));return}
- modal('Keep your games','<p>Sign in with ChatGPT to choose a handle, add friends and play rated games. Your guest games stay with this browser. Account recovery is handled by your sign-in provider.</p><a href="/signin-with-chatgpt?return_to=%2F" target="_top" class="primary wide">Sign in with ChatGPT</a>')
+ modal('Keep your games','<p>Sign in with ChatGPT to choose a handle and keep your profile and games. Your guest games stay with this browser. Account recovery is handled by your sign-in provider.</p><a href="/signin-with-chatgpt?return_to=%2F" target="_top" class="primary wide">Sign in with ChatGPT</a>')
 }
 function register(){
  modal('Choose your handle','<p>Welcome to Alyton. Your handle is visible at your tables. You can change it later.</p><form id="register"><label>Username<input name="name" pattern="[A-Za-z][A-Za-z0-9_]{2,19}" autocomplete="username" required placeholder="3–20 characters"></label><button class="primary wide">Create profile</button></form>'+B('visit','Play as guest','wide')+'<a class="subtle" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sign out</a>')
@@ -465,7 +437,7 @@ function help(){
  modal('Field guide',`<p>Win by checkmate. Thin lines connect friendly pieces. Dashed lines lead to gold. Select a piece to trace a shortest supply path in green. A solid target is a quiet move, a ring indicates an occupied destination.</p>
  <div class="guideList">${[[8,'Golden Knight','Either side may jump it to an empty square. It blocks lines, never attacks and powers pieces a knight jump away.'],[7,'General','Moves as a knight. Under active attack it can swap with gold.'],[5,'Queen','Slides up to three squares straight or two diagonally.'],[1,'Pawn','Can step back quietly. Captures forward and promotes to a queen.']].map(([n,title,t])=>'<div>'+piece(n)+'<p><b>'+title+'</b> '+t+'</p></div>').join('')}</div>
  ${here().rights==null?'<p>This game uses v0.4, before castling.</p>':'<p><b>Castling</b> Move your king from e to g or c. The rook crosses to f or d. Neither may have moved. All three squares between them must be vacant. Your king cannot start in check, cross an attacked square or land in check.</p>'}
- <p>Supplied pieces can capture and check. A disconnected piece has one turn of reserve, marked amber. A broken ring means quiet moves only, except an eligible General swap. Three identical full positions draw automatically.</p><a class="primary wide" href="#learn">Interactive lessons</a>`)
+ <p>Supplied pieces can capture and check. A disconnected piece has one turn of reserve, marked amber. A broken ring means quiet moves only, except an eligible General swap. Three identical full positions draw automatically.</p><a class="primary wide" href="#learn">Read the rules</a>`)
 }
 const formText=(name,label,field,submit)=>modal(label,'<form id="'+name+'">'+field+'<button class="primary wide">'+submit+'</button></form>')
 async function accountPage(){
@@ -483,7 +455,7 @@ async function accountPage(){
  const days=Object.keys(s.days).length
  main.innerHTML=`<article class="profile"><div class="profilehero">${scene()}${avatar(u.avatar)}<div><h1>${esc(u.name)}</h1><span>${u.name.startsWith('guest_')?'Browser guest':u.rated?u.rating+' Elo'+(u.rated<10?' · provisional':''):'Unrated'}</span></div></div>
  <div class="pad"><p>${esc(u.bio)||'Member since '+new Date(u.created).toLocaleDateString()}</p>
- ${own?'<div class="row">'+(me.member?B('edit','Edit profile')+B('friends','Friends'):me.canReturn?B('return','Return to profile'):'<a href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in to keep a profile</a>')+link('games','Game history')+'</div>':''}
+ ${own?'<div class="row">'+(me.member?B('edit','Edit profile'):me.canReturn?B('return','Return to profile'):'<a href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in to keep a profile</a>')+link('games','Game history')+'</div>':''}
  <h2>At the board</h2><small>Last 100 completed games online and against Aster</small>
  ${cells([['Games',s.games],['Wins',s.wins],['Draws',s.draws],['Losses',s.losses],['Win rate',pct(s.wins,s.games)],['Mean plies',s.games?Math.round(s.plies/s.games):'—']])}
  ${s.games?'<h2>How you play</h2>'+cells([['Gold jumps',s.jumps],['Swaps',s.swaps],['Reconnections',s.regained],['Supplied',pct(s.live,s.total)],['Largest cut',s.cut],['Repetitions',s.repeats]])+'<p>'+days+' active days · Longest game '+s.longest+' plies</p><h3>Time controls</h3>'+Object.entries(s.clocks).map(([k,v])=>'<p>'+esc(k)+' · '+v.wins+' wins in '+v.games+' games</p>').join(''):'<p>Your first completed online or computer game will start this record.</p>'}
@@ -495,7 +467,7 @@ async function gameList(before=0){
  if(page!=='games')return
  const rows=games.map(g=>`<a class="game" href="#play/${g.id}">${I(g.mode==='bot'?'ai':g.mode==='local'?'friends':'online',23)}
  <div><b>${esc(g.name)}</b><small>${modeNames[g.mode]} · ${fmt(g.base,g.inc)} · ${g.n} plies</small></div><div><b>${g.invited?'Join invitation':g.phase==='live'?'In play':g.phase==='wait'?'Waiting':g.score}</b><small>${status(g.reason)||new Date(g.stamp).toLocaleDateString()}</small></div></a>`).join('')
- if(!before)main.innerHTML='<article class="reading shelf"><p class="kicker">Your archive</p><h1>Games</h1><div class="row">'+B('friends','Friends')+B('import','Import game')+link('play','New game')+'</div><div id="records"></div></article>'
+ if(!before)main.innerHTML='<article class="reading shelf"><p class="kicker">Your archive</p><h1>Games</h1><div class="row">'+link('play','New game')+'</div><div id="records"></div></article>'
  $('#records').insertAdjacentHTML('beforeend',(rows||'<p>Every game you start will appear here. Return to an open table or replay a finished one.</p>')+(more?B('more','Older games','wide','data-before="'+games.at(-1).stamp+'"'):''))
 }
 async function admin(){
@@ -513,42 +485,37 @@ function demonstration(){
  $('#explain').textContent=demo?'Both pieces have one last reserve.':'The golden jump from e5 feeds g5.'
  $('[data-do="demo"]').textContent=demo?'Restore position':'Move gold'
 }
-function analyze(moves,title='Imported game',rule=RULE){
- const line=replay(moves,initial(rule))
- studyRule=rule
- studyTitle=title;analysisBase=line.events
- if(page==='study'){stop();record=line;index=0;selected=-1;stage()}
- else location.hash='study'
-}
 async function route(){
- const my=++epoch;clearTimeout(timer);stop();pop.close()
- ;[page,part='']=(location.hash.slice(1)||'play').split('/')
+ const my=++epoch;clearTimeout(timer);stop();pop.close();releaseDrag()
+ ;[page,part='']=(location.hash.slice(1)||'home').split('/')
+ if(!['home','play','learn','multiplayer','credits','about','games','profile','admin'].includes(page))page='home'
  selected=-1;offline=false;index=0;flip=false;record=replay([]);game=null;locked=false;pendingMove=null
  main.innerHTML='<p class="loading">Loading…</p>';nav();window.scrollTo(0,0)
- if(me.member&&!me.user){main.innerHTML='<article class="reading"><h1>Join Alyton</h1>'+B('register','Choose a handle')+'</article>';return register()}
- setTitle(({play:'Play',learn:'Learn',study:'Analysis',games:'Games',profile:'Player',about:'Notebook',credits:'Credits',admin:'Operations'})[page]||'Alyton')
+ setTitle(({home:'Home',play:'Vs bot',learn:'Rules',multiplayer:'Multiplayer',games:'Games',profile:'Player',about:'Design',credits:'Credits',admin:'Operations'})[page]||'Alyton')
  try{
-  if(page==='play'&&part){
+  if(page==='home')home()
+  else if(page==='learn')main.innerHTML=rulesPage()
+  else if(page==='multiplayer')multiplayerPage()
+  else if(page==='credits')main.innerHTML=credits()
+  else if(page==='about'){main.innerHTML=about();demo=false;demonstration()}
+  else if(page==='play'&&!part){if(!['bot','local'].includes(setup.mode))setup.mode='bot';flip=setup.color==='black'&&setup.mode!=='local';stage()}
+  else if(!me.user){main.innerHTML='<article class="reading"><h1>Keep your games</h1>'+B('register','Choose a handle')+'</article>';register()}
+  else if(page==='play'&&part){
    const data=await api('game?id='+encodeURIComponent(part))
    if(my!==epoch)return
    accept(data);if(data.id!==part)historyURL(data.id)
    timer=setTimeout(()=>poll(my),1000)
-  }else if(page==='learn'){puzzle=lessons[+part]?+part:0;lessonPly=0;lesson();stage()}
-  else if(page==='study'){record=replay(analysisBase,initial(studyRule));stage()}
-  else if(page==='credits')main.innerHTML=credits()
-  else if(page==='about'){main.innerHTML=about();demo=false;demonstration()}
-  else if(page==='games')await gameList()
+  }else if(page==='games')await gameList()
   else if(page==='profile')await accountPage()
   else if(page==='admin'&&me.admin)await admin()
-  else{page='play';flip=setup.color==='black'&&setup.mode!=='local';stage()}
- }catch(e){main.innerHTML='<article class="reading"><h1>Table unavailable</h1><p>'+esc(e.message)+'</p>'+B('retry','Try again')+' <a href="#play">New game</a></article>'}
+  else{page='home';nav();home()}
+ }catch(e){if(my===epoch)main.innerHTML='<article class="reading"><h1>Table unavailable</h1><p>'+esc(e.message)+'</p>'+B('retry','Try again')+' <a href="#play">New game</a></article>'}
 }
-
 async function action(el){
  const a=el.dataset.do,d=el.dataset
  if(a==='visit'||a==='return'){await api('visitor',{guest:a==='visit'});pop.close();await boot();return}
  if(a==='mode'){
-  setup.mode=d.mode;setup.target='';flip=setup.color==='black'&&!['casual','local'].includes(setup.mode);panel();renderBoard()
+  if(!['bot','local'].includes(d.mode))return;setup.mode=d.mode;setup.target='';flip=setup.color==='black'&&!['casual','local'].includes(setup.mode);panel();renderBoard()
  }else if(a==='pick'){
   setup[d.field]=d.field==='budget'?+d.value:d.value
   if(d.field==='color')flip=d.value==='black'
@@ -565,7 +532,7 @@ async function action(el){
  else if(a==='links'){customize('links',({all:'path',path:'off',off:'all'})[prefs.links]);say('Supply lines · '+prefs.links)}
  else if(a==='profile'){if(location.hash==='#profile')await route();else location.hash='profile'}
  else if(a==='friends')await friends()
- else if(a==='restart'){lessonPly=0;lesson();stage()}
+
  else if(['next','prev','first','last','seek'].includes(a))navigate(({next:index+1,prev:index-1,first:0,last:record.events.length,seek:+d.to})[a])
  else if(a==='demo'){demo=!demo;demonstration()}
  else if(a==='share'){
@@ -575,11 +542,7 @@ async function action(el){
  else if(['resign','agree','cancel','offer'].includes(a))modal(({resign:'Resign this game?',cancel:'Close this table?',agree:'Both players agree?',offer:'Offer a draw?'})[a],B('confirm','Confirm','primary wide','data-op="'+a+'"')+B('close','Go back','wide'))
  else if(a==='confirm'){pop.close();await act(d.op)}
  else if(['join','accept','decline','rematch'].includes(a))await act(a)
- else if(a==='analyse')analyze(record.events,modeNames[game.mode],game.rule)
- else if(a==='reset'){record=replay(analysisBase,initial(studyRule));navigate(0)}
- else if(a==='evaluate'){if(thinking){stop();panel()}else compute(true)}
- else if(a==='export')saveJson('Alyton-game.json',{rule:game?.rule||studyRule,start:'standard',moves:record.events.map(e=>uci(e.m)),events:record.events,score:game?.result,reason:game?.reason||record.end})
- else if(a==='import')modal('Import game','<p>Choose an Alyton v0.4 or v0.5 JSON game record.</p><input name="record" type="file" accept=".json">')
+ else if(a==='export')saveJson('Alyton-game.json',{rule:game?.rule||RULE,start:'standard',moves:record.events.map(e=>uci(e.m)),events:record.events,score:game?.result,reason:game?.reason||record.end})
  else if(a==='register')register()
  else if(a==='privacy')privacy()
  else if(a==='report')formText('report','Report an issue','<label>Include a handle or game link if relevant. Please leave out personal details.<textarea required maxlength="800" name="text"></textarea></label>','Send privately')
@@ -588,7 +551,7 @@ async function action(el){
  else if(a==='avatar'){pic=d.pic;$('.portrait .avatar').outerHTML=avatar(pic)}
  else if(a==='delete')formText('delete','Delete your account?','<p>This permanently removes your profile and solo games. Opponents keep anonymized shared games.</p><label>Type '+esc(me.user.name)+'<input name="confirm" required></label>','Delete permanently')
  else if(a==='acceptfriend'||a==='removefriend'){await api('friend',{op:a==='acceptfriend'?'accept':'remove',name:d.user});await friends()}
- else if(a==='challenge'){Object.assign(setup,{mode:'private',target:d.user});pop.close();if(location.hash==='#play')route();else location.hash='play'}
+ else if(a==='challenge'){pop.close();location.hash='multiplayer'}
  else if(a==='more'){await gameList(+d.before);el.remove()}
  else if(a==='resolve'){await api('admin/close',{id:d.id});await admin()}
  else if(a==='prune'){await api('admin/prune',{});say('Cleanup complete.')}
@@ -612,13 +575,6 @@ document.addEventListener('change',async e=>{
   if(t.hasAttribute('data-pref')){customize(name,t.value);if(name==='sound')note();return}
   if(name==='observe')setup.observe=t.checked
   if(name==='base'||name==='inc')setup[name]=Number(t.value)
-  if(name==='lesson')location.hash='learn/'+t.value
-  if(name==='record'&&t.files[0]){
-   if(t.files[0].size>2000000)throw Error('Use a game file under 2 MB.')
-   const d=JSON.parse(await t.files[0].text())
-   if(![RULE,LEGACY_RULE].includes(d.rule)||!Array.isArray(d.moves)||!d.moves.every(m=>typeof m==='string'&&/^[a-i][1-9][a-i][1-9]$/.test(m)))throw Error('Choose a Golden Knight v0.4 or v0.5 game.')
-   analyze(d.moves,'Imported game',d.rule);pop.close()
-  }
   if(name==='upload'&&t.files[0]){
    let f=t.files[0]
    if(f.size>6000000||!['image/jpeg','image/webp','image/png'].includes(f.type))throw Error('Use a PNG, WebP or JPEG below 6 MB.')
@@ -676,7 +632,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
  if(pop.open||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return
  if(e.key==='Escape'){releaseDrag();selected=-1;renderBoard(false,true)}
- if((page==='study'||game)&&['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();navigate(index+(e.key==='ArrowRight'?1:-1))}
+ if(game&&['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();navigate(index+(e.key==='ArrowRight'?1:-1))}
  if(e.key==='f'&&$('#table')){flip=!flip;renderBoard()}
 })
 async function boot(){
