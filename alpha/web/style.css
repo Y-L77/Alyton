@@ -278,3 +278,9 @@ dl{font-size:1rem}
 }
 [data-motion=off] *{transition:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Instant selection and drag; no supply-scale or color transitions on squares. */
+.sq{transition:none!important;touch-action:none}
+.sq .piece{transition:none!important}
+.lift .piece{will-change:transform;filter:none}
+.sq.dot:after,.sq.target:after{pointer-events:none}

@@ -1,4 +1,4 @@
-import {initial,diagram,graph,coord,code,from,to,legal,replay,key,inCheck,cell,uci,TYPES,after,step,jumps,RULE,LEGACY_RULE,castleMove} from '/shared/rules.js'
+import {initial,diagram,graph,coord,code,from,to,legal,candidates,replay,key,inCheck,cell,uci,TYPES,after,step,jumps,RULE,LEGACY_RULE,castleMove} from '/shared/rules.js'
 import {piece,logo,icon,avatar,scene} from '/art.js'
 import {lessonAt,lessons,about,credits} from '/book.js'
 const $=s=>document.querySelector(s),main=$('#main'),pop=$('#pop')
@@ -9,7 +9,7 @@ const link=(n,l,i='')=>'<a href="#'+n+'" class="'+(page===n?'active':'')+'">'+(i
 const setTitle=t=>document.title=t+' · Alyton'
 const colors=['White','Black'],modeNames={local:'Pass & play',bot:'Computer',private:'Invite a friend',casual:'Casual',rated:'Rated'}
 const settings={theme:'ink',board:'auto',pieces:'carved',sound:'wood',links:'all',backdrop:'scene',motion:'auto'}
-let prefs={...settings},me={},page='play',part='',game=null,record=replay([]),index=0,selected=-1,flip=false,delay=0,timer=0,job=null,thinking=false,hint=null,offline=false,locked=false,epoch=0,analysisBase=[],studyRule=RULE,puzzle=0,skip=false,studyTitle='',pending='',did=false,lessonPly=0
+let prefs={...settings},me={},page='play',part='',game=null,record=replay([]),index=0,selected=-1,flip=false,delay=0,timer=0,job=null,thinking=false,hint=null,offline=false,locked=false,epoch=0,analysisBase=[],studyRule=RULE,puzzle=0,skip=false,studyTitle='',pending='',pendingMove=null,did=false,lessonPly=0
 let setup={mode:'bot',color:'white',budget:1000,clock:'0',base:300,inc:2,observe:false,target:''}
 const here=()=>record.positions[index]
 async function api(path,data){
@@ -74,8 +74,25 @@ function pathToSource(p,g,i){
  }
  return []
 }
-function board(p,sel=-1,flipped=false,mode='all',last=-1,suggestion=-1,view=false){
- const g=graph(p),moves=sel>=0?legal(p,g).filter(m=>from(m)===sel).map(to):[]
+// Immutable position caches; test only the selected piece's candidates.
+const viewCache=new WeakMap(),pieceCache=new Map()
+function visual(p){
+ let v=viewCache.get(p)
+ if(!v){const g=graph(p);v={g,checked:inCheck(p,g)?p.b.indexOf(p.s*6):-1,moves:new Map()};viewCache.set(p,v)}
+ return v
+}
+function selectedMoves(p,i){
+ if(i<0||i!==p.r&&p.b[i]*p.s<=0)return []
+ const v=visual(p)
+ if(!v.moves.has(i))v.moves.set(i,candidates(p,v.g).filter(m=>from(m)===i).filter(m=>{
+  const [q,h]=after(p,m,v.g);return !inCheck(q,h,p.s)
+ }))
+ return v.moves.get(i)
+}
+function pieceMarkup(v){if(!pieceCache.has(v))pieceCache.set(v,piece(v));return pieceCache.get(v)}
+function board(p,sel=-1,flipped=false,mode='all',last=-1,suggestion=-1,view=false,existing=null){
+ const v=visual(p),g=v.g,moves=selectedMoves(p,sel).map(to)
+ if(existing&&existing.firstElementChild?.dataset.sq!==String(flipped?8:72))existing=null
  const route=pathToSource(p,g,sel),idx=i=>flipped?80-i:i
  const x=i=>idx(i)%9*100+50,y=i=>850-Math.floor(idx(i)/9)*100
  const castles=new Map()
@@ -101,7 +118,7 @@ function board(p,sel=-1,flipped=false,mode='all',last=-1,suggestion=-1,view=fals
    if(mode==='all'||direct)line(a,b,direct)
   }
  }
- const checked=inCheck(p,g)?p.b.indexOf(p.s*6):-1
+ const checked=v.checked
  let cells=''
  for(let n=0;n<81;n++){
   const i=idx(n%9+9*(8-Math.floor(n/9))),v=i===p.r?8:p.b[i],name=v?(v===8?'Shared ':side(Math.sign(v))+' ')+TYPES[Math.abs(v)]:'Empty'
@@ -112,16 +129,24 @@ function board(p,sel=-1,flipped=false,mode='all',last=-1,suggestion=-1,view=fals
   let label=coord(i)+' · '+name+(cond?' · '+cond:'')
   if(castles.has(i)){classes.push('castle');label+=' · Castle '+castles.get(i)}
   let tag=view?'div':'button'
-  cells+='<'+tag+' class="'+classes.join(' ')+'" '+(view?'':'data-sq="'+i+'"')+' aria-label="'+label+'" title="'+label+'">'+(n%9===0?'<small>'+coord(i)[1]+'</small>':'')+(n>=72?'<small class="file">'+coord(i)[0]+'</small>':'')+(v?piece(v):castles.has(i)?'<span>'+castles.get(i)+'</span>':'')+'</'+tag+'>'
+  const content=(n%9===0?'<small>'+coord(i)[1]+'</small>':'')+(n>=72?'<small class="file">'+coord(i)[0]+'</small>':'')+(v?pieceMarkup(v):castles.has(i)?'<span>'+castles.get(i)+'</span>':'')
+  const signature=String(v)+':'+(castles.get(i)||''),cls=classes.join(' ')
+  if(existing){
+   const tile=existing.children[n]
+   if(tile.className!==cls)tile.className=cls
+   if(tile.getAttribute('aria-label')!==label){tile.setAttribute('aria-label',label);tile.title=label}
+   if(tile.dataset.content!==signature){tile.innerHTML=content;tile.dataset.content=signature}
+  }else cells+='<'+tag+' class="'+cls+'" '+(view?'':'data-sq="'+i+'" data-content="'+signature+'"')+' aria-label="'+label+'" title="'+label+'">'+content+'</'+tag+'>'
  }
+ if(existing){const wire=existing.lastElementChild,markup=lines+highlight;if(wire._markup!==markup){wire.innerHTML=markup;wire._markup=markup}return null}
  return '<div class="board" aria-label="Golden Knight board">'+cells+'<svg class="wires" aria-hidden="true" viewBox="0 0 900 900">'+lines+highlight+'</svg></div>'
 }
 function trace(){
- const p=here(),g=graph(p),i=selected
+ const p=here(),g=visual(p).g,i=selected
  if(i<0)return ''
  if(i===p.r)return '<b>Golden Knight</b> · Shared by both players. Jump to an empty square.'
  let name=TYPES[Math.abs(p.b[i])],route=pathToSource(p,g,i)
- return '<b>'+name+' · '+coord(i)+'</b> '+(p.f[i]?'Reserve until its owner moves.':!g.on[i]?'Inactive. Quiet moves only.':route.length===1?'Source of supply.':'Supply via '+route.map(coord).join(' › '))+(Math.abs(p.b[i])===7&&legal(p).includes(i*81+p.r)?' · Swap available':'')
+ return '<b>'+name+' · '+coord(i)+'</b> '+(p.f[i]?'Reserve until its owner moves.':!g.on[i]?'Inactive. Quiet moves only.':route.length===1?'Source of supply.':'Supply via '+route.map(coord).join(' › '))+(Math.abs(p.b[i])===7&&selectedMoves(p,i).includes(i*81+p.r)?' · Swap available':'')
 }
 function clockText(ms){
  let cs=Math.max(0,ms<10000?Math.floor(ms/1000):Math.ceil(ms/1000))
@@ -129,7 +154,7 @@ function clockText(ms){
 }
 function bar(s){
  const idx=s===1?0:1
- const current=here().s===s&&(!game||isLive()),g=graph(here())
+ const current=here().s===s&&(!game||isLive()),g=visual(here()).g
  let person=game?.players?.[idx]||{name:side(s),avatar:s===1?'moon':'rook'}
  if(!game&&page==='play'){
   const bottom=setup.color==='black'?-1:1
@@ -153,28 +178,32 @@ function tick(){
  })
 }
 setInterval(tick,180)
-function renderBoard(motion=false){
- if(!$('#position'))return
- $('#rulesVersion').textContent=here().rights==null?'v0.4':'v0.5'
- const p=here(),old=[...document.querySelectorAll('#position .sq')].map(el=>[+el.dataset.sq,el.getBoundingClientRect(),el.className])
+function renderBoard(motion=false,selectionOnly=false){
+ const position=$('#position');if(!position)return
+ const p=here()
+ $('#rulesVersion').textContent=p.rights==null?'v0.4':'v0.5'
+ const existing=position.firstElementChild
  let next=page==='learn'?code(record.moves[lessonPly]||'a1a1'):hint?.move??-1
  if(page==='learn'&&record.moves.length===lessonPly)next=-1
- $('#position').innerHTML=board(p,selected,flip,prefs.links,record.events[index-1]?.m??-1,next)
- $('#north').innerHTML=bar(flip?1:-1);$('#south').innerHTML=bar(flip?-1:1)
+ const html=board(p,selected,flip,prefs.links,record.events[index-1]?.m??-1,next,false,existing)
+ if(html!==null)position.innerHTML=html
+ if(!selectionOnly){
+  $('#north').innerHTML=bar(flip?1:-1);$('#south').innerHTML=bar(flip?-1:1)
+  $('#tools').innerHTML=tool('links','links','Supply lines · '+prefs.links,prefs.links==='all')+tool('flip','turn','Flip board')+tool('sound',prefs.sound==='off'?'mute':'speaker','Sound · '+prefs.sound)+tool('help','info','Quick rules')
+  tick()
+ }
  $('#trace').innerHTML=trace()||'<span class="guide"><i class="disc live"></i>Supplied <i class="disc tired"></i>Reserve <i class="disc sleep"></i>Inactive</span>'
- $('#tools').innerHTML=tool('links','links','Supply lines · '+prefs.links,prefs.links==='all')+tool('flip','turn','Flip board')+tool('sound',prefs.sound==='off'?'mute':'speaker','Sound · '+prefs.sound)+tool('help','info','Quick rules')
- tick()
- if(motion&&index&&old.length&&prefs.motion!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  const ev=record.events[index-1]
-  for(let [i,box,cls] of old){
-   const tile=$('[data-sq="'+i+'"]'),art=tile?.querySelector('svg')
-   if(!art)continue
-   if(i===to(ev.m)||ev.swap&&i===from(ev.m)||i===ev.castle?.rookTo){
-    const origin=i===ev.castle?.rookTo?ev.castle.rookFrom:i===from(ev.m)?to(ev.m):from(ev.m)
-    const start=old.find(([j])=>j===origin)[1]
-    art.animate([{transform:'translate('+(start.x-box.x)+'px,'+(start.y-box.y)+'px)'},{transform:'none'}],{duration:185,easing:'ease-out'})
-   }else if(['inactive','reserve','supplied'].some(k=>cls.includes(k)!==tile.classList.contains(k)))art.animate([{opacity:.48,transform:'scale(.77)'},{opacity:1,transform:'none'}],380)
+ if(motion&&index&&existing&&prefs.motion!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const ev=record.events[index-1],unit=position.firstElementChild.clientWidth/9
+  const animate=(src,dst)=>{
+   const art=position.querySelector('[data-sq="'+dst+'"] .piece');if(!art)return
+   const sign=flip?-1:1,dx=(src%9-dst%9)*unit*sign,dy=(Math.floor(dst/9)-Math.floor(src/9))*unit*sign
+   art.getAnimations().forEach(x=>x.cancel())
+   art.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:getComputedStyle(art).transform}],{duration:90,easing:'ease-out'})
   }
+  animate(from(ev.m),to(ev.m))
+  if(ev.swap)animate(to(ev.m),from(ev.m))
+  if(ev.castle)animate(ev.castle.rookFrom,ev.castle.rookTo)
  }
 }
 function stage(){
@@ -205,7 +234,7 @@ function history(){
 }
 function positionTitle(){
  const p=here(),end=index===record.events.length&&record.end
- return end?status(end):side(p.s)+(inCheck(p)?' in check':' to move')
+ return end?status(end):side(p.s)+(visual(p).checked>=0?' in check':' to move')
 }
 const info=result=>result?'<span class="numbers">'+esc(result.version)+' · d'+result.depth+' · '+result.nodes.toLocaleString()+' nodes · '+result.ms+' ms</span>':''
 function panel(){
@@ -234,7 +263,7 @@ function panel(){
   ${waiting?(queued?'':B('share','Copy game link','primary wide'))+B('cancel','Cancel','wide'):B('join','Join game','primary wide')}</div>`
  }else{
   const playing=isLive(),mine=game.mine,ev=record.events[index-1],invite=game.offer
-  const desc=!playing?status(game.reason)+' · '+game.result:viewing?'Reviewing ply '+index:mine===0?'Spectating':thinking?'Aster is thinking…':game.mode==='local'?'Pass & play':game.mine===here().s?'Your move':'Waiting for opponent'
+  const desc=!playing?status(game.reason)+' · '+game.result:viewing?'Reviewing ply '+index:mine===0?'Spectating':pendingMove?'Saving move…':thinking?'Aster is thinking…':game.mode==='local'?'Pass & play':game.mine===here().s?'Your move':'Waiting for opponent'
   box.innerHTML=`<div class="sidebox pad"><p class="kicker">${modeNames[game.mode]} · ${fmt(game.base,game.inc)}</p>
   <h1>${playing||viewing?positionTitle():game.result==='½-½'?'Draw':(game.result==='1-0'?'White':'Black')+' wins'}</h1>
   <p class="desc">${offline?'Reconnecting…':desc}</p>
@@ -262,7 +291,7 @@ function compute(study){
  w.onerror=()=>{stop();say('Search stopped. Reload to retry.');panel()}
  w.postMessage({p:study?here():record.p,keys:record.keys.slice(0,study?index+1:undefined),ms:study?3500:game.budget})
 }
-function accept(data){
+function accept(data,presented=false){
  if(game&&game.id===data.id&&game.rev>data.rev)return
  const same=game?.id===data.id
  const watch=same&&index<record.events.length
@@ -284,24 +313,41 @@ function accept(data){
  if(game.phase==='cancelled'){say('Table closed.');location.hash='play';return}
  if(!isLive())stop()
  if(!$('#table'))stage()
- else{renderBoard(play&&!watch);panel()}
- if(play){const e=data.events.at(-1);note(e.check?'check':e.jump||e.swap?'jump':e.cap?'capture':'wood')}
+ else{renderBoard(play&&!watch&&!presented);panel()}
+ if(play&&!presented){const e=data.events.at(-1);note(e.check?'check':e.jump||e.swap?'jump':e.cap?'capture':'wood')}
  if(botTurn()&&!job)compute(false)
 }
 function historyURL(id){window.history.replaceState(null,'','#play/'+id)}
+// Optimistic presentation only; persistence, clocks and results remain authoritative.
 async function act(op,extra={}){
  if(locked||!game)return
- const my=epoch;locked=true
+ const my=epoch,id=game.id,rev=game.rev
+ locked=true
+ let preview=null
  try{
-  const r=await api('act',{id:game.id,rev:game.rev,op,...extra})
+  if(op==='move'&&isLive()&&index===record.events.length){
+   const r=step(record.p,extra.m,record.keys,extra.info)
+   if(r){
+    preview={record,index};pendingMove=preview
+    record={p:r.q,keys:[...record.keys,r.k],events:[...record.events,r.event],positions:[...record.positions,r.q],end:r.end}
+    index=record.events.length;selected=-1
+    renderBoard(false);panel()
+    note(r.event.check?'check':r.event.jump||r.event.swap?'jump':r.event.cap?'capture':'wood')
+   }
+  }
+  const r=await api('act',{id,rev,op,...extra})
   if(epoch!==my)return
+  if(preview){record=preview.record;index=preview.index;pendingMove=null}
   if(r.cancelled){location.hash='play';return}
-  if(r.id!==game.id){location.hash='play/'+r.id;return}
-  accept(r)
+  if(r.id!==id){location.hash='play/'+r.id;return}
+  const confirmed=!!preview&&r.events?.length===preview.record.events.length+1&&r.events.at(-1)?.m===extra.m
+  accept(r,confirmed)
  }catch(e){
+  if(epoch!==my)return
+  if(preview){record=preview.record;index=preview.index;pendingMove=null;selected=-1;renderBoard();panel()}
   failure(e)
-  if(epoch===my)try{accept(await api('game?id='+game.id))}catch{offline=true}
- }finally{locked=false}
+  try{const fresh=await api('game?id='+id);if(epoch===my)accept(fresh)}catch{if(epoch===my){offline=true;panel()}}
+ }finally{if(epoch===my){locked=false;pendingMove=null}}
 }
 async function poll(my){
  if(my!==epoch||page!=='play'||!game||['done','cancelled'].includes(game.phase))return
@@ -309,6 +355,7 @@ async function poll(my){
   if(!locked){
    const data=await api('game?id='+game.id+'&rev='+game.rev)
    if(my!==epoch)return
+   if(locked){timer=setTimeout(()=>poll(my),500);return}
    if(offline){offline=false;panel()}
    if(!data.unchanged)accept(data)
    else delay=data.now-Date.now()
@@ -331,6 +378,7 @@ async function startGame(move){
  }finally{locked=false}
 }
 function navigate(n){
+ if(locked)return
  if(page==='study')stop()
  selected=-1;index=Math.max(0,Math.min(n,record.events.length));renderBoard();panel()
 }
@@ -339,8 +387,9 @@ function lesson(){
  selected=-1
 }
 function hit(i){
+ if(locked)return
  const p=here(),m=selected*81+i
- if(selected>=0&&legal(p).includes(m)){
+ if(selected>=0&&selectedMoves(p,selected).includes(m)){
   if(page==='learn'){
    if(uci(m)!==record.moves[lessonPly])return say('Try the squares marked in gold.')
    lessonPly++;lesson();note('jump');renderBoard(true);panel();return
@@ -358,7 +407,7 @@ function hit(i){
   return act('move',{m})
  }
  selected=(i===p.r||p.b[i])&&selected!==i?i:-1
- renderBoard()
+ renderBoard(false,true)
 }
 function saveJson(name,data){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
@@ -474,7 +523,7 @@ function analyze(moves,title='Imported game',rule=RULE){
 async function route(){
  const my=++epoch;clearTimeout(timer);stop();pop.close()
  ;[page,part='']=(location.hash.slice(1)||'play').split('/')
- selected=-1;offline=false;index=0;flip=false;record=replay([]);game=null
+ selected=-1;offline=false;index=0;flip=false;record=replay([]);game=null;locked=false;pendingMove=null
  main.innerHTML='<p class="loading">Loading…</p>';nav();window.scrollTo(0,0)
  if(me.member&&!me.user){main.innerHTML='<article class="reading"><h1>Join Alyton</h1>'+B('register','Choose a handle')+'</article>';return register()}
  setTitle(({play:'Play',learn:'Learn',study:'Analysis',games:'Games',profile:'Player',about:'Notebook',credits:'Credits',admin:'Operations'})[page]||'Alyton')
@@ -581,35 +630,44 @@ document.addEventListener('change',async e=>{
  }catch(err){failure(err)}
 })
 let drag=null,ignoreClick=false
+function releaseDrag(){
+ if(drag?.art){drag.art.style.transform='';drag.art.parentElement?.classList.remove('lift')}
+ drag=null
+}
 document.addEventListener('pointerdown',e=>{
- const sq=e.target.closest('[data-sq]');if(!sq||e.button!==0)return
+ ignoreClick=false
+ const sq=e.target.closest('#position [data-sq]');if(!sq||e.button!==0||locked)return
  const i=+sq.dataset.sq,p=here()
- if(p.s*p.b[i]>0||i===p.r)drag={i,x:e.clientX,y:e.clientY,sq,id:e.pointerId}
+ if(p.s*p.b[i]>0||i===p.r)drag={i,x:e.clientX,y:e.clientY,id:e.pointerId,sq}
 })
 document.addEventListener('pointermove',e=>{
- if(!drag||drag.id!==e.pointerId)return
+ if(!drag||drag.id!==e.pointerId||locked)return
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
- if(!drag.art&&Math.hypot(dx,dy)>8){
-  selected=drag.i;renderBoard()
+ if(!drag.art&&Math.hypot(dx,dy)>5){
+  selected=drag.i;renderBoard(false,true)
   drag.art=$('[data-sq="'+drag.i+'"] .piece')
-  if(!drag.art){drag=null;return}
+  if(!drag.art){releaseDrag();return}
+  drag.art.getAnimations().forEach(x=>x.cancel())
   drag.art.parentElement.classList.add('lift')
+  try{drag.sq.setPointerCapture(e.pointerId)}catch{}
  }
- if(drag.art)drag.art.style.transform='translate('+dx+'px,'+dy+'px)'
+ if(drag.art)drag.art.style.transform='translate3d('+dx+'px,'+dy+'px,0)'
 })
-document.addEventListener('pointercancel',()=>{drag=null;renderBoard()})
+document.addEventListener('pointercancel',e=>{if(drag?.id===e.pointerId){releaseDrag();renderBoard(false,true)}})
 document.addEventListener('pointerup',e=>{
- if(drag?.art){
-  const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-sq]')
-  ignoreClick=true;setTimeout(()=>ignoreClick=false,60)
-  if(el&&+el.dataset.sq!==drag.i)hit(+el.dataset.sq)
-  else renderBoard()
+ if(!drag||drag.id!==e.pointerId)return
+ const src=drag.i,wasDrag=!!drag.art
+ const el=wasDrag?document.elementFromPoint(e.clientX,e.clientY)?.closest('#position [data-sq]'):null
+ releaseDrag()
+ if(wasDrag){
+  ignoreClick=true
+  if(el&&+el.dataset.sq!==src)hit(+el.dataset.sq)
+  else renderBoard(false,true)
  }
- drag=null
 })
 document.addEventListener('click',e=>{
- if(ignoreClick)return
- const b=e.target.closest('[data-do]'),sq=e.target.closest('[data-sq]')
+ const b=e.target.closest('[data-do]'),sq=e.target.closest('#position [data-sq]')
+ if(sq&&ignoreClick){ignoreClick=false;return}
  if(b)action(b).catch(failure)
  if(sq)hit(+sq.dataset.sq)
  if(e.target.closest('a'))pop.close()
@@ -617,7 +675,7 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('keydown',e=>{
  if(pop.open||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return
- if(e.key==='Escape'){selected=-1;renderBoard()}
+ if(e.key==='Escape'){releaseDrag();selected=-1;renderBoard(false,true)}
  if((page==='study'||game)&&['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();navigate(index+(e.key==='ArrowRight'?1:-1))}
  if(e.key==='f'&&$('#table')){flip=!flip;renderBoard()}
 })
