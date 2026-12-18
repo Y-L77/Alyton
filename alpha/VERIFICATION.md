@@ -26,6 +26,12 @@ A pawn attack lookup error surfaced during perft and was corrected before differ
 
 The HTML reference is held separately from deployed assets. The test harness uses provider simulations and local SQLite. Real account recovery, accessibility with assistive hardware, hosted multi-visitor concurrency, capacity, paid-tier requirements and abuse resistance have not been certified.
 
-## Interface revision (source mirror only)
+## Earlier interface revision at the time of the source mirror
 
 Passed JavaScript syntax checks, markup checks and 5,670 selected-square legal-move comparisons across 70 positions. The actual optimistic move/accept implementation passed a stubbed-network/DOM unit harness for immediate display, acknowledgment, rejection rollback and navigation epoch isolation. Browser integration tests were updated but have not been run for this revision. Earlier browser results apply to the previous interface. Hosted publication and subjective responsiveness remain unverified.
+
+## Board controls and bot profiles · 18 December 2026
+
+The simplified interface suite subsequently passed on the original release and again with these changes. The current local build passed npm test and tests/browser.mjs. Tests exercise the switch, off-centre mouse drags, illegal drops onto a friendly piece, lost focus, touch cancellation, arrows and square marking, board flips, immediate feedback, a rejected move, reload and bot response. The mobile regression test also checks that starting a game from below the board brings the top ranks back into view.
+
+Additional Chrome checks used local test sessions. One opening reply for each bot kept the correct player name across setup, play, reload and the archive. Alpha, Beta, Gamma and Delta completed depths 1, 2, 4 and 5 on that run. This single position says nothing about measured playing strength. The API checks include all four profiles in rematches. At 320, 390 and 1024 CSS pixels, the control row and the four bot choices fit with marks visible. Touch input was emulated in Chromium. No physical phone was tested.

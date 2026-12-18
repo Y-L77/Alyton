@@ -1,3 +1,4 @@
+import {botProfile} from '../shared/bots.js'
 function totals(rows,id){
  const out={games:0,wins:0,draws:0,losses:0,jumps:0,swaps:0,regained:0,cut:0,live:0,total:0,plies:0,repeats:0,clocks:{},days:{},longest:0}
  for(let row of rows){
@@ -21,7 +22,7 @@ async function shelf(c,before){
  const rows=await c.many("SELECT g.*,a.name AS w,b.name AS k FROM games g LEFT JOIN users a ON g.white=a.id LEFT JOIN users b ON g.black=b.id WHERE (white=? OR black=? OR (target=? AND phase='wait')) AND phase IN ('wait','live','done') AND g.updated<? ORDER BY g.updated DESC LIMIT 41",c.id,c.id,c.id,before||Number.MAX_SAFE_INTEGER)
  const rowsOut=rows.slice(0,40).map(g=>{
   let t=JSON.parse(g.state)
-  return {id:g.id,mode:g.mode,phase:g.phase,invited:g.target===c.id,name:g.mode==='bot'?'Aster':g.mode==='local'?'Pass & play':(g.white===c.id?g.k:g.w)||'Open seat',stamp:g.updated,score:g.result,reason:t.reason,n:t.events.length,base:t.base,inc:t.inc}
+  return {id:g.id,mode:g.mode,phase:g.phase,invited:g.target===c.id,name:g.mode==='bot'?botProfile(t.budget).name:g.mode==='local'?'Pass & play':(g.white===c.id?g.k:g.w)||'Open seat',stamp:g.updated,score:g.result,reason:t.reason,n:t.events.length,base:t.base,inc:t.inc}
  })
  const friends=await c.many("SELECT u.name,u.avatar,f.accepted,f.sender=? AS sent FROM friends f JOIN users u ON u.id=CASE WHEN f.sender=? THEN f.recipient ELSE f.sender END WHERE (sender=? OR recipient=?) AND NOT u.suspended",c.id,c.id,c.id,c.id)
  return {games:rowsOut,more:rows.length>40,friends}

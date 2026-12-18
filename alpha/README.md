@@ -6,7 +6,26 @@ A nine-file strategy game created and directed by Yipeng Lu (lunai). Production 
 
 New games use v0.5. Select the king and choose **O-O** (e to g) or **O-O-O** (e to c). The rook automatically crosses to f or d. Both pieces must be unmoved, all three squares between them empty, and the king safe at the start, crossing and finish. See the Rules page. Saved v0.4 games retain their rules.
 
-Thin lines show both armies’ friendly connections. Dashed lines indicate links to gold. Select a piece to trace one shortest route to a supply source in green. Select a source to light its direct links. The network control cycles between all connections, selection only and hidden.
+Thin lines show both armies’ friendly connections. Dashed lines indicate links to gold. Select a piece to trace one shortest route to a supply source in green. Select a source to light its direct links. Use **Show supply lines** above the right panel, or below the board on a phone. Appearance also offers a selection-only mode.
+
+## Moving and marking squares
+
+Drag a piece or tap its source and destination. The outlined square is the drop target. Cancel with Escape or drop outside the board. On touch the piece floats just above your finger.
+
+Right-drag between squares to draw an arrow. Right-click one square to highlight it. Turn **Annotate** on for touch or ordinary left-drag, then turn it off to resume moving. Shift, Ctrl or Command, and Alt choose green, red and blue respectively. Repeat the same mark to remove it. Clear, Escape, a normal click or a position change clears all marks. Flipping the board preserves them. Marks are local to the current view.
+
+## Opponents
+
+All four bots use Aster with different search settings. Existing games keep their time budget and receive the corresponding display name.
+
+| Bot | Difficulty | Maximum main search depth | Time ceiling |
+|---|---|---:|---:|
+| Alpha | Baby | 1 ply | 250 ms |
+| Beta | Beginner | 2 plies | 1 s |
+| Gamma | Intermediate | 4 plies | 3.5 s |
+| Delta | Max | 14 plies | 8 s |
+
+Gamma and Delta also search selected tactical continuations. These settings are not calibrated ratings. The engine may finish early or reach a smaller depth depending on the position and device.
 
 ## Run
 

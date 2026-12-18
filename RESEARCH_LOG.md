@@ -242,3 +242,15 @@ The owner reported sluggish move response and requested a real home screen, a di
 The earlier client waited for the server before painting moves and recreated every board square, measuring its layout on each selection. The revised client validates a chosen move locally, displays its resulting position before awaiting persistence, then reconciles against the authoritative response or rolls back on failure. It caches supply graphs per immutable position and tests only selected-piece candidates, updates existing square nodes, removes supply pulsing and shortens opponent animation. Dragging clears its transform before committing. Game creation skips the redundant table fetch.
 
 **Verification:** A fixed-seed 70-position walk compared selected-piece move lists with the full legal list at all 81 squares (5,670 comparisons, all equal). Syntax and rules/credits markup checks passed. Actual client accept/act functions and shared rules were exercised in an isolated JavaScript harness with stubbed network/DOM: immediate preview, one acknowledgment, rejection rollback and stale-response rejection all passed. Updated browser regression tests target navigation, delayed acknowledgment, rollback, drag, reload and bot response; not executed in this chat. Earlier full browser tests are retained in Git history; backend tests are unchanged. Neither rendered layout nor production latency has been measured. The Site checkout and deployment still require synchronization and verification. No hosted update is claimed.
+
+## 008 · Board input, analysis arrows and four named opponents
+
+Recorded 2026-12-18T15:10:09-05:00  
+Prior commit 6b175dee29aad7bf99bd427312fba665756573e4  
+Private Site source f138f3ea9ba7bf09590adfd6cea18829baaee36c, deployment 4
+
+The owner asked for smoother drag-and-drop, a visible supply switch, four named bot levels and board annotations. In the edge-grab test the previous drag image was 23 CSS pixels away from the pointer on each axis. An illegal drop selected another friendly piece and losing window focus left a piece floating. The new drag image follows the cursor independently of the original square, with a touch offset and a separate target outline. Input cancellation and illegal drops restore the source. Starting from a scrolled mobile setup now brings the upper ranks back into view.
+
+Arrows and highlights are private to the current board view. They survive orientation changes and supply toggles, and clear on a position change. The standard game rules, two search implementations and database schema are unchanged. Alpha, Beta, Gamma and Delta use the existing time budgets with different search depth settings. Treat the level names as configuration labels. Their relative strength has not been measured in a match series.
+
+Local rules, engine, API and Chromium tests passed, including rejected move rollback, pointer cancellation, flipping a marked board and simulated touch. All four bot profiles made a reply and kept their names on reload and in the archive. See [the test record](alpha/VERIFICATION.md). The hosted alpha remains owner-only.

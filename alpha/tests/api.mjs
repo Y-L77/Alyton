@@ -89,6 +89,16 @@ try{
    assert.equal((await guest('game?id='+table.id)).events.at(-1).castle.rookTo,5)
   }
  }
+ for(const [budget,name] of [[250,'Alpha'],[1000,'Beta'],[3500,'Gamma'],[8000,'Delta']]){
+  let bot=await guest('create',{...game,mode:'bot',color:'black',budget})
+  assert.equal(bot.players[0].name,name)
+  bot=await guest('act',{id:bot.id,rev:bot.rev,op:'move',m:code('e2e4')})
+  assert.equal(bot.events[0].engine.bot,name)
+  bot=await guest('act',{id:bot.id,rev:bot.rev,op:'resign'})
+  assert.equal((await guest('shelf')).games.find(g=>g.id===bot.id).name,name)
+  const again=await guest('act',{id:bot.id,rev:bot.rev,op:'rematch'})
+  assert.equal(again.budget,budget);assert.equal(again.players[1].name,name)
+ }
  let t=await guest('create',{...game,mode:'local',base:10,inc:2})
  let y1=await guest('act',{id:t.id,op:'move',rev:0,m:code('e5c4')})
  assert(y1.times[0]>10000)

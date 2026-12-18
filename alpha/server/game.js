@@ -1,3 +1,4 @@
+import {botProfile} from '../shared/bots.js'
 import {RULE,pack,unpack,initial,key,step} from '../shared/rules.js'
 const online=g=>['private','casual','rated'].includes(g.mode)
 const seat=(g,id)=>g.white===id?1:g.black===id?-1:0
@@ -37,7 +38,7 @@ async function createGame(c,d,follow=null){
   target=peer.id
  }
  const black=mode!=='local'&&(d.color==='random'||queued?crypto.getRandomValues(new Uint8Array(1))[0]%2===1:d.color==='black')
- const t=makeData(base,inc,black,[250,1000,3500,8000].includes(d.budget)?d.budget:1000)
+ const t=makeData(base,inc,black,botProfile(d.budget).budget)
  const gid=uid(),pool=queued?[RULE,mode,base,inc].join('/'):null
  let phase=online({mode})?'wait':'live'
  if(phase==='live')t.since=now
@@ -84,7 +85,7 @@ async function view(c,id,rev){
  const player=id=>{let u=players.find(t=>t.id===id);return u?{name:u.name,avatar:u.avatar,rating:u.rating}:{name:'Former player',avatar:'moon'}}
  let pair=[player(g.white),player(g.black)]
  if(g.mode==='local')pair=[{name:'White',avatar:'jade'},{name:'Black',avatar:'rook'}]
- if(g.mode==='bot')pair[t.black?0:1]={name:'Aster',avatar:'crane'}
+ if(g.mode==='bot')pair[t.black?0:1]={name:botProfile(t.budget).name,avatar:'crane'}
  const {keys,p,finish,...data}=t
  return {id:g.id,rev:g.rev,phase:g.phase,mode:g.mode,mine:g.mode==='bot'&&t.black?-1:mine,observe:!!g.observe,players:pair,now:c.now,result:g.result,...data}
 }
@@ -125,7 +126,7 @@ async function changeGame(c,d){
   let info
   if(g.mode==='bot'&&side===(t.black?1:-1)){
    const src=d.info||{},n=k=>Number.isFinite(src[k])?Math.round(Math.max(-1e9,Math.min(src[k],1e9))):0
-   info={version:'Aster 1.0',budget:t.budget,depth:n('depth'),score:n('score'),nodes:n('nodes'),ms:n('ms'),source:'client'}
+   info={version:'Aster 1.0',bot:botProfile(t.budget).name,budget:t.budget,depth:n('depth'),score:n('score'),nodes:n('nodes'),ms:n('ms'),source:'client'}
   }
   const r=step(unpack(t.p),d.m,t.keys,info);ok(r,'Illegal move',422)
   t.p=pack(r.q);t.keys.push(r.k);t.events.push({...r.event,elapsed:Math.max(0,now-t.since)})

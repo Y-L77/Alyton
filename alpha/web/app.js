@@ -1,4 +1,6 @@
 import {initial,diagram,graph,coord,code,from,to,legal,candidates,replay,key,inCheck,cell,uci,TYPES,after,step,jumps,RULE,LEGACY_RULE,castleMove} from '/shared/rules.js'
+import {boardInput} from '/gestures.js'
+import {BOTS,botProfile} from '/shared/bots.js'
 import {piece,logo,icon,avatar,scene} from '/art.js'
 import {rulesPage,about,credits} from '/book.js'
 const $=s=>document.querySelector(s),main=$('#main'),pop=$('#pop')
@@ -160,7 +162,7 @@ function bar(s){
   const bottom=setup.color==='black'?-1:1
   if(setup.mode!=='local'){
    if(s===bottom)person={name:me.member?me.user?.name:'Guest',avatar:me.user?.avatar}
-   else person=setup.mode==='bot'?{name:'Aster',avatar:'crane'}:{name:'Opponent',avatar:'rook'}
+   else person=setup.mode==='bot'?{name:botProfile(setup.budget).name,avatar:'crane'}:{name:'Opponent',avatar:'rook'}
   }
  }
  const men=[...here().b].map((a,i)=>a*s>0?i:-1).filter(i=>i>=0),n=men.filter(i=>g.on[i]).length
@@ -187,10 +189,12 @@ function renderBoard(motion=false,selectionOnly=false){
  if(html!==null)position.innerHTML=html
  if(!selectionOnly){
   $('#north').innerHTML=bar(flip?1:-1);$('#south').innerHTML=bar(flip?-1:1)
-  $('#tools').innerHTML=tool('links','links','Supply lines · '+prefs.links,prefs.links==='all')+tool('flip','turn','Flip board')+tool('sound',prefs.sound==='off'?'mute':'speaker','Sound · '+prefs.sound)+tool('help','info','Quick rules')
+  $('#tools').innerHTML=tool('flip','turn','Flip board')+tool('sound',prefs.sound==='off'?'mute':'speaker','Sound · '+prefs.sound)+tool('help','info','Quick rules')
+  $('[data-do="links"]').setAttribute('aria-checked',String(prefs.links!=='off'))
   tick()
  }
  $('#trace').innerHTML=trace()||'<span class="guide"><i class="disc live"></i>Supplied <i class="disc tired"></i>Reserve <i class="disc sleep"></i>Inactive</span>'
+ input.sync(p,flip)
  if(motion&&index&&existing&&prefs.motion!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const ev=record.events[index-1],unit=position.firstElementChild.clientWidth/9
   const animate=(src,dst)=>{
@@ -205,7 +209,15 @@ function renderBoard(motion=false,selectionOnly=false){
  }
 }
 function stage(){
- main.innerHTML='<div class="arena"><section id="table"><div id="north"></div><div id="position"></div><div id="south"></div><div class="tools"><div id="trace"></div><div id="tools"></div></div></section><aside id="panel"></aside></div>'
+ main.innerHTML=`<div class="arena"><section id="table"><div id="north"></div><div id="position"></div><div id="south"></div><div class="tools"><div id="trace"></div><div id="tools"></div></div></section>
+ <aside id="sidebar">
+  <div class="boardControls">
+   <button data-do="links" role="switch" aria-checked="true"><span class="switchTrack"></span>Show supply lines</button>
+   <button data-do="erase" aria-label="Clear annotations" title="Clear annotations (Esc)" hidden>Clear</button>
+   <button data-do="annotate" aria-pressed="false" title="Draw arrows or mark squares. You can also right-drag on the board.">${I('annotate',17)} Annotate</button>
+  </div>
+  <div id="panel"></div>
+ </aside></div>`
  renderBoard();panel()
 }
 const group=(key,values,val)=>'<div class="segments">'+values.map(([k,t])=>B('pick',t,String(k)===String(val)?'chosen':'','data-field="'+key+'" data-value="'+k+'" aria-pressed="'+(String(k)===String(val))+'"')).join('')+'</div>'
@@ -220,7 +232,7 @@ function setupPanel(){
  const d=setup
  return `<div class="sidebox"><div class="scenery">${scene()}<div><small>Golden Knight</small><h1>${d.mode==='local'?'Local game':'Vs bot'}</h1></div></div>
  <section class="setup"><div class="modes">${[['bot','ai','Vs bot'],['local','friends','Local']].map(([k,i,l])=>B('mode',I(i,22)+l,d.mode===k?'chosen':'','data-mode="'+k+'"')).join('')}</div>
- ${d.mode==='bot'?'<label>Opponent <span>Aster 1.0</span></label>'+group('budget',[[250,'Quick'],[1000,'Steady'],[3500,'Deep'],[8000,'8 sec']],d.budget):'<p>Play both sides on this device.</p>'}
+ ${d.mode==='bot'?'<label>Opponent</label><div class="botChoices" role="group" aria-label="Bot difficulty">'+BOTS.map(b=>B('pick','<span>'+b.name+'</span><small>'+b.level+'</small>',b.budget===d.budget?'chosen':'','data-field="budget" data-value="'+b.budget+'" aria-pressed="'+(b.budget===d.budget)+'"')).join('')+'</div>':'<p>Play both sides on this device.</p>'}
  <label>Time control ${I('clock',16)}</label>
  ${group('clock',[['0','Untimed'],['180','3 + 2'],['300','5 + 0'],['600','10 + 0'],['custom',I('gear',17)+'<span class="sr">Custom</span>']],d.clock)}
  ${d.clock==='custom'?'<div class="custom"><label>Seconds per side<input name="base" type="number" min="10" max="10800" value="'+d.base+'"></label><label>Increment (s)<input name="inc" type="number" value="'+d.inc+'" min="0" max="120"></label></div>':''}
@@ -236,22 +248,24 @@ function positionTitle(){
  const p=here(),end=index===record.events.length&&record.end
  return end?status(end):side(p.s)+(visual(p).checked>=0?' in check':' to move')
 }
-const info=result=>result?'<span class="numbers">'+esc(result.version)+' · d'+result.depth+' · '+result.nodes.toLocaleString()+' nodes · '+result.ms+' ms</span>':''
+const info=result=>result?'<span class="numbers">'+botProfile(result.budget??game?.budget).name+' · d'+result.depth+' · '+result.nodes.toLocaleString()+' nodes · '+result.ms+' ms</span>':''
 function panel(){
  const box=$('#panel');if(!box)return
  const onlineGame=online()
  if(page==='play'&&!game){box.innerHTML=setupPanel();return}
  const viewing=index!==record.events.length
+ const bot=game.mode==='bot'?botProfile(game.budget):null
+ const heading=(bot?'Vs '+bot.name+' · '+bot.level:modeNames[game.mode])+' · '+fmt(game.base,game.inc)
  if(game.phase==='wait'||game.phase==='invite'){
   const waiting=game.phase==='wait',queued=['casual','rated'].includes(game.mode)
-  box.innerHTML=`<div class="sidebox pad"><p class="kicker">${modeNames[game.mode]} · ${fmt(game.base,game.inc)}</p><h1>${waiting?queued?'Finding a player…':'Waiting for a friend':esc(game.name)+' invites you'}</h1>
+  box.innerHTML=`<div class="sidebox pad"><p class="kicker">${heading}</p><h1>${waiting?queued?'Finding a player…':'Waiting for a friend':esc(game.name)+' invites you'}</h1>
   <p>${waiting?queued?'Keep this tab open. You will be paired with the next player using this clock and match type.':'Send the game link to the person you want to play. The invitation lasts one day.':'You will take the open seat. The clock starts when you join.'}</p>
   ${game.observe?'<p>Spectators with the link are allowed.</p>':''}
   ${waiting?(queued?'':B('share','Copy game link','primary wide'))+B('cancel','Cancel','wide'):B('join','Join game','primary wide')}</div>`
  }else{
   const playing=isLive(),mine=game.mine,ev=record.events[index-1],invite=game.offer
-  const desc=!playing?status(game.reason)+' · '+game.result:viewing?'Reviewing ply '+index:mine===0?'Spectating':pendingMove?'Saving move…':thinking?'Aster is thinking…':game.mode==='local'?'Pass & play':game.mine===here().s?'Your move':'Waiting for opponent'
-  box.innerHTML=`<div class="sidebox pad"><p class="kicker">${modeNames[game.mode]} · ${fmt(game.base,game.inc)}</p>
+  const desc=!playing?status(game.reason)+' · '+game.result:viewing?'Reviewing ply '+index:mine===0?'Spectating':pendingMove?'Saving move…':thinking?bot.name+' is thinking…':game.mode==='local'?'Pass & play':game.mine===here().s?'Your move':'Waiting for opponent'
+  box.innerHTML=`<div class="sidebox pad"><p class="kicker">${heading}</p>
   <h1>${playing||viewing?positionTitle():game.result==='½-½'?'Draw':(game.result==='1-0'?'White':'Black')+' wins'}</h1>
   <p class="desc">${offline?'Reconnecting…':desc}</p>
   ${onlineGame&&playing&&invite&&mine?(mine===invite?'<p>Draw offered</p>':'<p>Opponent offers a draw</p><div class="row">'+B('accept','Accept')+B('decline','Decline')+'</div>'):''}
@@ -287,6 +301,7 @@ function accept(data,presented=false){
   historyURL(data.id);part=data.id
  }
  const prev=game
+ if(!same)input.reset()
  game=data;delay=game.now-Date.now()
  if(!same||prev?.phase!==data.phase&&isLive()){flip=game.mine===-1;selected=-1}
  if(!same||play||data.events?.length!==record.events.length){
@@ -361,12 +376,16 @@ async function startGame(){
   const r=await api('create',data)
   if(my!==epoch)return
   setup.target='';accept(r)
+  // Starting from the controls below the board can leave the upper ranks offscreen.
+  const table=$('#table').getBoundingClientRect()
+  if(table.top<0)window.scrollTo(0,table.bottom+scrollY<=innerHeight?0:table.top+scrollY)
   clearTimeout(timer);timer=setTimeout(()=>poll(my),1000)
  }catch(e){if(my===epoch){panel();failure(e)}}
  finally{if(my===epoch)locked=false}
 }
 function navigate(n){
  if(locked)return
+ input.cancel()
  selected=-1;index=Math.max(0,Math.min(n,record.events.length));renderBoard();panel()
 }
 function hit(i){
@@ -428,13 +447,14 @@ async function friends(){
 }
 function privacy(){
  modal('Privacy & research',`<p>Account history and gameplay statistics are part of playing. Research is optional. Your sign-in service handles authentication and recovery. Alyton stores a site-specific account reference, profile, preferences and records of play.</p>
- <p>Opting in makes future completed games against Aster, or online games where both players opted in, eligible for a private research export for 90 days. Exports use fresh pseudonyms and omit profile data. Move sequences can still be distinctive.</p>
+ <p>Opting in makes future completed games against bots, or online games where both players opted in, eligible for a private research export for 90 days. Exports use fresh pseudonyms and omit profile data. Move sequences can still be distinctive.</p>
  <p>Withdrawing removes eligibility for earlier games. Files already exported cannot be recalled automatically. Only the operator can export. Use Report an issue to request deletion from retained study copies.</p>
  <p>Account deletion removes profile data, friendships, personal ratings and solo games. Opponents keep shared results and moves under “Former player”. Guest identity uses a 30-day browser cookie. Guest-only records are eligible for cleanup after 30 days of inactivity.</p>
  ${me.member&&me.user?B('consent',me.user.consent?'Withdraw research consent':'Opt in to research','primary wide'):'<p>Guest play is excluded from research.</p>'}`)
 }
 function help(){
  modal('Field guide',`<p>Win by checkmate. Thin lines connect friendly pieces. Dashed lines lead to gold. Select a piece to trace a shortest supply path in green. A solid target is a quiet move, a ring indicates an occupied destination.</p>
+ <p><b>Board notes</b> Right-drag to draw an arrow or right-click to mark a square. On touch, turn on Annotate and drag or tap. Repeat a mark to erase it. Shift gives green, Ctrl red and Alt blue. Clear removes all marks. Notes are private and disappear when the position changes.</p>
  <div class="guideList">${[[8,'Golden Knight','Either side may jump it to an empty square. It blocks lines, never attacks and powers pieces a knight jump away.'],[7,'General','Moves as a knight. Under active attack it can swap with gold.'],[5,'Queen','Slides up to three squares straight or two diagonally.'],[1,'Pawn','Can step back quietly. Captures forward and promotes to a queen.']].map(([n,title,t])=>'<div>'+piece(n)+'<p><b>'+title+'</b> '+t+'</p></div>').join('')}</div>
  ${here().rights==null?'<p>This game uses v0.4, before castling.</p>':'<p><b>Castling</b> Move your king from e to g or c. The rook crosses to f or d. Neither may have moved. All three squares between them must be vacant. Your king cannot start in check, cross an attacked square or land in check.</p>'}
  <p>Supplied pieces can capture and check. A disconnected piece has one turn of reserve, marked amber. A broken ring means quiet moves only, except an eligible General swap. Three identical full positions draw automatically.</p><a class="primary wide" href="#learn">Read the rules</a>`)
@@ -456,7 +476,7 @@ async function accountPage(){
  main.innerHTML=`<article class="profile"><div class="profilehero">${scene()}${avatar(u.avatar)}<div><h1>${esc(u.name)}</h1><span>${u.name.startsWith('guest_')?'Browser guest':u.rated?u.rating+' Elo'+(u.rated<10?' · provisional':''):'Unrated'}</span></div></div>
  <div class="pad"><p>${esc(u.bio)||'Member since '+new Date(u.created).toLocaleDateString()}</p>
  ${own?'<div class="row">'+(me.member?B('edit','Edit profile'):me.canReturn?B('return','Return to profile'):'<a href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in to keep a profile</a>')+link('games','Game history')+'</div>':''}
- <h2>At the board</h2><small>Last 100 completed games online and against Aster</small>
+ <h2>At the board</h2><small>Last 100 completed games online and against bots</small>
  ${cells([['Games',s.games],['Wins',s.wins],['Draws',s.draws],['Losses',s.losses],['Win rate',pct(s.wins,s.games)],['Mean plies',s.games?Math.round(s.plies/s.games):'—']])}
  ${s.games?'<h2>How you play</h2>'+cells([['Gold jumps',s.jumps],['Swaps',s.swaps],['Reconnections',s.regained],['Supplied',pct(s.live,s.total)],['Largest cut',s.cut],['Repetitions',s.repeats]])+'<p>'+days+' active days · Longest game '+s.longest+' plies</p><h3>Time controls</h3>'+Object.entries(s.clocks).map(([k,v])=>'<p>'+esc(k)+' · '+v.wins+' wins in '+v.games+' games</p>').join(''):'<p>Your first completed online or computer game will start this record.</p>'}
  ${chart?'<h2>Rating over time</h2>'+chart+'<small>Last '+r.history.length+' rated games · Elo 1500 start · K 32 · provisional through game nine</small>':''}
@@ -486,7 +506,7 @@ function demonstration(){
  $('[data-do="demo"]').textContent=demo?'Restore position':'Move gold'
 }
 async function route(){
- const my=++epoch;clearTimeout(timer);stop();pop.close();releaseDrag()
+ const my=++epoch;clearTimeout(timer);stop();pop.close();input.reset()
  ;[page,part='']=(location.hash.slice(1)||'home').split('/')
  if(!['home','play','learn','multiplayer','credits','about','games','profile','admin'].includes(page))page='home'
  selected=-1;offline=false;index=0;flip=false;record=replay([]);game=null;locked=false;pendingMove=null
@@ -527,9 +547,11 @@ async function action(el){
  else if(a==='style')appearance()
  else if(a==='skin'){customize('theme',d.k);appearance()}
  else if(a==='help')help()
- else if(a==='flip'){flip=!flip;renderBoard()}
+ else if(a==='flip'){input.cancel();flip=!flip;renderBoard()}
  else if(a==='sound'){customize('sound',prefs.sound==='off'?'wood':'off');note();say('Sound · '+prefs.sound)}
- else if(a==='links'){customize('links',({all:'path',path:'off',off:'all'})[prefs.links]);say('Supply lines · '+prefs.links)}
+ else if(a==='links')customize('links',prefs.links==='off'?'all':'off')
+ else if(a==='annotate')input.toggle()
+ else if(a==='erase')input.clear()
  else if(a==='profile'){if(location.hash==='#profile')await route();else location.hash='profile'}
  else if(a==='friends')await friends()
 
@@ -585,45 +607,20 @@ document.addEventListener('change',async e=>{
   }
  }catch(err){failure(err)}
 })
-let drag=null,ignoreClick=false
-function releaseDrag(){
- if(drag?.art){drag.art.style.transform='';drag.art.parentElement?.classList.remove('lift')}
- drag=null
-}
-document.addEventListener('pointerdown',e=>{
- ignoreClick=false
- const sq=e.target.closest('#position [data-sq]');if(!sq||e.button!==0||locked)return
- const i=+sq.dataset.sq,p=here()
- if(p.s*p.b[i]>0||i===p.r)drag={i,x:e.clientX,y:e.clientY,id:e.pointerId,sq}
-})
-document.addEventListener('pointermove',e=>{
- if(!drag||drag.id!==e.pointerId||locked)return
- const dx=e.clientX-drag.x,dy=e.clientY-drag.y
- if(!drag.art&&Math.hypot(dx,dy)>5){
-  selected=drag.i;renderBoard(false,true)
-  drag.art=$('[data-sq="'+drag.i+'"] .piece')
-  if(!drag.art){releaseDrag();return}
-  drag.art.getAnimations().forEach(x=>x.cancel())
-  drag.art.parentElement.classList.add('lift')
-  try{drag.sq.setPointerCapture(e.pointerId)}catch{}
- }
- if(drag.art)drag.art.style.transform='translate3d('+dx+'px,'+dy+'px,0)'
-})
-document.addEventListener('pointercancel',e=>{if(drag?.id===e.pointerId){releaseDrag();renderBoard(false,true)}})
-document.addEventListener('pointerup',e=>{
- if(!drag||drag.id!==e.pointerId)return
- const src=drag.i,wasDrag=!!drag.art
- const el=wasDrag?document.elementFromPoint(e.clientX,e.clientY)?.closest('#position [data-sq]'):null
- releaseDrag()
- if(wasDrag){
-  ignoreClick=true
-  if(el&&+el.dataset.sq!==src)hit(+el.dataset.sq)
-  else renderBoard(false,true)
+const input=boardInput({
+ canDrag(i){
+  if(locked||!game||!isLive()||index!==record.events.length||botTurn()||online()&&game.mine!==here().s)return false
+  return here().b[i]*here().s>0||i===here().r
+ },
+ select(i){selected=i;renderBoard(false,true)},
+ drop(i,j){
+  if(selected!==i||!selectedMoves(here(),i).includes(i*81+j))return false
+  hit(j);return true
  }
 })
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-do]'),sq=e.target.closest('#position [data-sq]')
- if(sq&&ignoreClick){ignoreClick=false;return}
+ if(sq&&input.click(e,sq))return
  if(b)action(b).catch(failure)
  if(sq)hit(+sq.dataset.sq)
  if(e.target.closest('a'))pop.close()
@@ -631,9 +628,9 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('keydown',e=>{
  if(pop.open||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return
- if(e.key==='Escape'){releaseDrag();selected=-1;renderBoard(false,true)}
+ if(e.key==='Escape')input.escape()
  if(game&&['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();navigate(index+(e.key==='ArrowRight'?1:-1))}
- if(e.key==='f'&&$('#table')){flip=!flip;renderBoard()}
+ if(e.key==='f'&&$('#table')){input.cancel();flip=!flip;renderBoard()}
 })
 async function boot(){
  try{me=await api('me');prefs={...settings,...me.user?.prefs};if(prefs.links==='focus')prefs.links='all';apply();await route()}
