@@ -32,7 +32,23 @@ async function account(p,n){
 try{
  let a=await tab(1420),b=await tab(390)
  await screenshot(a,'home');await screenshot(b,'mobile')
- for(let p of [a,b])assert(await p.evaluate(()=>document.body.scrollWidth<=innerWidth))
+ for(let p of [a,b]){
+  assert(await p.evaluate(()=>document.body.scrollWidth<=innerWidth))
+  assert.equal(await p.locator('.wires line').count(),44)
+  assert.equal(await p.locator('.wires .lit').count(),0)
+  await click(p,'[data-sq="0"]')
+  assert.equal(await p.locator('.wires line').count(),44)
+  assert(await p.locator('.wires .lit').count()>0)
+  const widths=await p.evaluate(()=>['.wires line:not(.lit)','.wires line.lit'].map(s=>parseFloat(getComputedStyle(document.querySelector(s)).strokeWidth)))
+  assert(widths[1]>=widths[0]*3)
+  await screenshot(p,p===a?'focus':'mobile-focus')
+  await click(p,'[data-sq="0"]')
+  await act(p,'links');assert.equal(await p.locator('.wires line').count(),0)
+  await click(p,'[data-sq="0"]');assert(await p.locator('.wires .lit').count()>0)
+  await act(p,'links');assert.equal(await p.locator('.wires line').count(),0)
+  await act(p,'links');await click(p,'[data-sq="0"]')
+  assert.equal(await p.locator('.wires line').count(),44)
+ }
  if(!process.env.LAYOUT_ONLY){
  await account(a,'Tamarind');await account(b,'Bluebird')
  await act(a,'profile');await act(a,'edit')
@@ -51,7 +67,7 @@ try{
  await screenshot(a,'study');await act(a,'reset');await move(a,'h2h4');await wait(a,'Black to move')
  await act(a,'profile');await wait(a,'Repetitions');assert.equal(await a.locator('.metrics div').nth(2).locator('b').innerText(),'1')
  await click(b,'nav a[href="#learn"]')
- for(let [i,s] of ['e2e4','e4e7','c4c3','h4a4','c6e5','e4b5','b3b4 b1a3 b4b3 a3b1 a5a2','e5c4 c4e5 e5c4 c4e5','e2a2'].entries()){
+ for(let [i,s] of ['e2e4','e4e7','c4c3','h4a4','c6e5','e4b5','b3b4 b1a3 b4b3 a3b1 a5a2','e5c4 c4e5 e5c4 c4e5','e2a2','e1g1'].entries()){
   if(i)await click(b,'.tutorial a')
   await b.waitForSelector('.tutorial')
   for(let m of s.split(' '))await move(b,m)
@@ -65,7 +81,31 @@ try{
  await act(a,'resign');await act(a,'confirm');await wait(a,'Black wins')
  await click(a,'nav a[href="#games"]');await a.waitForSelector('.game')
  await click(a,'nav a[href="#play"]');await click(a,'[data-mode="local"]');await act(a,'start');await wait(a,'Pass & play')
- await move(a,'e5c4');await wait(a,'Black to move');await act(a,'agree');await act(a,'confirm');await wait(a,'Draw agreed · ½-½')
+ const opening='g2g3 d8d7 h1g2 c9e7 g1h3 b9a7 f1e3 d9d8'.split(' ')
+ for(const m of opening){
+  await move(a,m);await wait(a,m[1]==='1'||m[1]==='2'?'Black to move':'White to move')
+ }
+ await click(a,'[data-sq="4"]');await a.waitForSelector('.sq.castle')
+ assert.equal(await a.locator('.sq.castle span').innerText(),'O-O')
+ await screenshot(a,'castle')
+ await click(a,'[data-sq="6"]');await wait(a,'Black to move')
+ await a.reload();await wait(a,'Black to move')
+ assert.match(await a.locator('[data-sq="6"]').getAttribute('aria-label'),/King/)
+ assert.match(await a.locator('[data-sq="5"]').getAttribute('aria-label'),/Rook/)
+ await act(a,'flip');await move(a,'e9c9');await wait(a,'White to move')
+ await a.waitForSelector('[aria-label^="a8 · Black Pawn"].reserve')
+ await wait(a,'O-O-O')
+ await act(a,'agree');await act(a,'confirm');await wait(a,'Draw agreed · ½-½')
+ await act(a,'analyse');await act(a,'last')
+ await a.waitForSelector('[aria-label^="a8 · Black Pawn"].reserve')
+ for(const rule of ['golden-0.4','golden-0.5']){
+  await act(a,'import')
+  await a.setInputFiles('input[name="record"]',{name:'old.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({rule,moves:opening}))})
+  await a.locator('dialog[open]').waitFor({state:'hidden'})
+  await act(a,'last');await click(a,'[data-sq="4"]')
+  assert.equal(await a.locator('.sq.castle').count(),rule==='golden-0.5'?1:0)
+  assert.equal(await a.locator('#rulesVersion').innerText(),'v'+rule.slice(-3))
+ }
  await click(a,'nav a[href="#play"]')
  await click(b,'nav a[href="#play"]')
  for(const p of [a,b]){

@@ -216,3 +216,15 @@ The owner supplied the v0.4 prototype and directed that it take precedence over 
 **Evidence.** New perft 32/988/32027. An 80-path differential test matched 8,782 states. The policy prioritized General swaps, so frequencies are not representative. Separate local Chrome contexts completed a private game by threefold after reconnection, played rated with a spectator, persisted results and checked nine lessons. Identity in those tests was simulated at the local adapter boundary. The private hosted deployment succeeded, D1 reported the seven expected tables and an unauthenticated browser reached the sign-in gate. No hosted multi-user or production-scale claim is supported. No outside players were invited. Hosted admin identity is unset until an owner account is selected. Two short offline smoke matches repeated quickly. No strength, fairness or hardness conclusion follows.
 
 **Next.** Confirm hosted account journeys when access permits, exercise longer clocks, test abuse controls and operator cleanup, and quantify how Aster handles quiet repetitions under matched node budgets. Maintain the research boundary and preserve all original records.
+
+## 006 · Castling and visible supply routes
+
+**Recorded** 2026-12-18T01:15:35-05:00  
+**Prior commit** 21e8c98ec50c6027a342dd20774a0981bbbff502  
+**Site source** 671b01046983a12ef51f86fe2427c50e2ecfabed · private deployment, version 2
+
+The owner requested castling and a permanent thin network with a stronger green selection. Golden Knight v0.5 adds one action on either wing. On this nine-file board the king always travels two squares and the rook three. The original v0.4 prototype and existing games keep their rules. The server, both engines, board, analysis and exports use the common rules module.
+
+The position key gains four irreversible rights. Returning home cannot restore them. Along any history the rights set can change at most four times. The new paper and design sections give the resulting five-interval termination bound and a ten-ply example where Black castles and the a8 pawn enters reserve. The rendering deduplicates reciprocal links and emphasizes a shortest path while leaving the network visible.
+
+Local tests covered all four castles, safety and blockers, rook loss, permanent rights, old game imports, the server move gate, both engines, ten lessons and desktop and mobile layouts. The earlier 8,782-state comparison passed in compatibility mode. The v0.5 castles have targeted tests only. Access remains owner-only. The hosted service reported success. Authenticated gameplay was exercised locally with test identities. Effects on opening balance and engine difficulty remain unknown.

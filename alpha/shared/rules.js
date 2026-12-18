@@ -1,5 +1,5 @@
-// Golden Knight 0.4. Squares run from a1 = 0 to i9 = 80. A move is 81*from+to.
-export const RULE='golden-0.4', TYPES=['','Pawn','Knight','Bishop','Rook','Queen','King','General','Golden Knight']
+// Golden Knight 0.5. A missing rights field identifies a 0.4 game. Squares run from a1 = 0 to i9 = 80. A move is 81*from+to.
+export const RULE='golden-0.5', LEGACY_RULE='golden-0.4', TYPES=['','Pawn','Knight','Bishop','Rook','Queen','King','General','Golden Knight']
 export const from=m=>Math.floor(m/81), to=m=>m%81, file=i=>i%9, rank=i=>Math.floor(i/9)
 export const coord=i=>'abcdefghi'[file(i)]+(rank(i)+1), cell=c=>'abcdefghi'.indexOf(c[0])+9*(+c[1]-1)
 export const uci=m=>coord(from(m))+coord(to(m)), code=s=>cell(s)*81+cell(s.slice(2))
@@ -11,13 +11,16 @@ const kings=hops((x,y)=>Math.max(x,Math.abs(y))===1), up=hops((x,y)=>x===1&&y===
 const rays=squares.map(i=>[[1,0],[0,1],[-1,0],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].map(([x,y])=>{
  const line=[];for(let a=file(i)+x,b=rank(i)+y;inside(a,b);a+=x,b+=y)line.push(a+9*b);return line
 }))
-export function initial(){
+export function initial(rule=RULE){
  const b=new Int8Array(81),row=[4,2,3,5,6,7,2,3,4]
  b.set(row);b.fill(1,9,18);b.fill(-1,63,72);b.set(row.map(n=>-n),72)
- return {b,r:40,f:new Uint8Array(81),s:1,ply:0}
+ const p={b,r:40,f:new Uint8Array(81),s:1,ply:0}
+ if(rule===RULE)p.rights=15
+ else if(rule!==LEGACY_RULE)throw Error('Unknown game version')
+ return p
 }
-export function diagram(text,s=1){
- const p=initial(); p.b.fill(0);p.s=s
+export function diagram(text,s=1,rights=0){
+ const p=initial();p.rights=rights; p.b.fill(0);p.s=s
  for(const w of text.split(' ')){
   let i=cell(w.slice(1)),k=w[0]
   if(k==='*')p.r=i
@@ -26,13 +29,14 @@ export function diagram(text,s=1){
  }
  return p
 }
-export function pack(p){return {b:[...p.b],r:p.r,f:[...p.f],s:p.s,ply:p.ply}}
+export function pack(p){return {b:[...p.b],r:p.r,f:[...p.f],s:p.s,ply:p.ply,...(p.rights==null?{}:{rights:p.rights})}}
 export function unpack(p){return {...p,b:Int8Array.from(p.b),f:Uint8Array.from(p.f)}}
 export function key(p){
  // Lossless single-ruleset key, independent of notation and move count.
  let str=String.fromCharCode(35+p.r,66+p.s)
  for(let i=0;i<81;i++)str+=String.fromCharCode(75+p.b[i]+(p.f[i]<<4))
- return str
+ // Preserve old keys byte for byte. Even zero rights belongs to the new ruleset.
+ return p.rights==null?str:str+String.fromCharCode(65+p.rights)
 }
 export function attacks(p,i,visit){
  let man=p.b[i],a=Math.abs(man)
@@ -68,6 +72,29 @@ export function danger(p,j,s,net=graph(p)){
  return false
 }
 export const inCheck=(p,net=graph(p),s=p.s)=>danger(p,p.b.indexOf(s*6),s,net)
+// Bits correspond to the original rooks at a1, i1, a9, i9.
+// A king move clears its whole pair. Leaving or losing a home rook clears its bit.
+const homeBits=new Uint8Array(81)
+homeBits[0]=1;homeBits[8]=2;homeBits[72]=4;homeBits[80]=8
+export function castleMove(p,m){
+ const i=from(m),d=(to(m)-i)/2
+ return Math.abs(d)===1&&Math.abs(p.b[i])===6&&p.rights?
+  {rookFrom:i+4*d,rookTo:i+d,notation:d>0?'O-O':'O-O-O'}:null
+}
+function addCastles(p,g,out){
+ const i=p.s===1?4:76
+ if(p.b[i]!==6*p.s||!(p.rights&(p.s===1?3:12)))return
+ for(const d of [-1,1]){
+  const rook=i+4*d
+  if(!(p.rights&homeBits[rook])||p.b[rook]!==4*p.s)continue
+  if([1,2,3].some(n=>p.b[i+d*n]||p.r===i+d*n))continue
+  if(inCheck(p,g))return
+  // Check the intermediate square with the rook unmoved. Discard that
+  // hypothetical state. The real move updates fatigue once, from p.
+  const [mid,h]=after(p,i*81+i+d,g)
+  if(!inCheck(mid,h,p.s))out.push(i*81+i+2*d)
+ }
+}
 export function candidates(p,g=graph(p)){
  const {s,b,r}=p,out=[]
  for(const j of jumps[r])if(!b[j])out.push(r*81+j)
@@ -84,6 +111,7 @@ export function candidates(p,g=graph(p)){
   attacks(p,i,j=>{if(b[j]===0?a!==1:g.active[i]&&b[j]*s<0&&Math.abs(b[j])!==6)out.push(base+j)})
   if(a===7&&danger(p,i,s,g))out.push(base+r)
  }
+ if(p.rights)addCastles(p,g,out)
  return out
 }
 // Assumes pseudo-legal movement. 'after' also carries the child graph to avoid rebuilding it.
@@ -91,9 +119,15 @@ export function after(p,m,g=graph(p)){
  const i=from(m),j=to(m),jump=i===p.r, b=p.b.slice(), f=new Uint8Array(81)
  const q={b,f,s:-p.s,r:jump?j:j===p.r?i:p.r,ply:p.ply+1}
  if(!jump){b[j]=Math.abs(b[i])===1&&rank(j)===(p.s>0?8:0)?p.s*5:b[i];b[i]=0}
+ const castle=castleMove(p,m)
+ if(p.rights!=null){
+  const kingBits=Math.abs(p.b[i])===6?(p.s===1?3:12):0
+  q.rights=p.rights&~(homeBits[i]|homeBits[j]|kingBits)
+ }
+ if(castle){b[castle.rookTo]=b[castle.rookFrom];b[castle.rookFrom]=0}
  const h=graph(q)
  for(let k=0;k<81;k++)if(b[k]&&!h.on[k]){
-  const old=(!jump&&k===j)?i:k
+  const old=!jump&&k===j?i:castle?.rookTo===k?castle.rookFrom:k
   if(g.on[old]||(p.s*b[k]<0&&p.f[old]))h.active[k]=f[k]=1
  }
  return [q,h]
@@ -112,9 +146,10 @@ export function step(p,m,keys,info){
  const [q,h]=after(p,m,g)
  if(inCheck(q,h,p.s))return null
  const i=from(m),j=to(m),jump=i===p.r,swap=j===p.r,cap=Math.abs(p.b[j]),kind=Math.abs(p.b[i])
+ const castle=castleMove(p,m)
  let gain=0,loss=0,live=0,total=0,tired=0,cut=0
  for(let k=0;k<81;k++)if(q.b[k]){
-  const old=!jump&&k===j?i:k
+  const old=!jump&&k===j?i:castle?.rookTo===k?castle.rookFrom:k
   if(q.b[k]*p.s>0){
    total++;live+=h.on[k];tired+=q.f[k]
    if(g.on[old]&&!h.on[k])loss++
@@ -122,8 +157,8 @@ export function step(p,m,keys,info){
   }else if(g.on[old]&&!h.on[k])cut++
  }
  const k=key(q),end=ending(q,[...keys,k],h),check=inCheck(q,h)
- let label=(jump?'✦':kind===1?'':' PNBRQKG'[kind])+coord(i)+(swap?'⇄':cap?'×':'–')+coord(j)+(!jump&&kind!==Math.abs(q.b[j])?'=Q':'')+(end==='checkmate'?'#':check?'+':'')
- return {q,k,end,event:{m,label,jump,swap,cap,gain,loss,cut,live,total,tired,check,...(info?{engine:info}:{})}}
+ const label=(castle?.notation??((jump?'✦':kind===1?'':' PNBRQKG'[kind])+coord(i)+(swap?'⇄':cap?'×':'–')+coord(j)+(!jump&&kind!==Math.abs(q.b[j])?'=Q':'')))+(end==='checkmate'?'#':check?'+':'')
+ return {q,k,end,event:{m,label,...(castle?{castle}:{}),jump,swap,cap,gain,loss,cut,live,total,tired,check,...(info?{engine:info}:{})}}
 }
 export function replay(list,base=initial()){
  let p=base,keys=[key(p)],end='',events=[],positions=[p]

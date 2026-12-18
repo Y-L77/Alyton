@@ -1,6 +1,12 @@
-# Alyton • Golden Knight 0.4
+# Alyton • Golden Knight 0.5
 
 A nine-file strategy game created and directed by Yipeng Lu (lunai). Production alpha, 18 December 2026. The goal is to investigate strong move selection in a game people enjoy. No computational hardness, balance, human advantage or engine strength claim follows from this release.
+
+## Castling and supply
+
+New games use v0.5. Select the king and choose **O-O** (e to g) or **O-O-O** (e to c). The rook automatically crosses to f or d. Both pieces must be unmoved, all three squares between them empty, and the king safe at the start, crossing and finish. See lesson 10. Saved v0.4 games retain their rules.
+
+Thin lines show both armies’ friendly connections. Dashed lines indicate links to gold. Select a piece to trace one shortest route to a supply source in green. Select a source to light its direct links. The network control cycles between all connections, selection only and hidden.
 
 ## Run
 

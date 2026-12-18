@@ -95,15 +95,18 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 
 .sq.route:not(.selected):not(.neutral){box-shadow:inset 0 0 0 50px #57e3ba55}
 .sq.suggest{outline:3px solid #b46a00;outline-offset:-4px;box-shadow:inset 0 0 0 6px #ffe69c}
 .sq.dot:after,.sq.target:after{content:'';position:absolute;background:#24223866;border-radius:50%;height:29%;width:29%;z-index:4}
+.sq.castle:after{display:none}
+.sq.castle span{z-index:4;color:#fffef4;background:#185a4a;border-radius:3px;box-shadow:0 0 0 1px #fff9daaa;font:600 clamp(9px,2cqw,16px)/1.55 system-ui;padding:0 .25em}
 .sq.target:after{background:none;height:86%;width:86%;border:4px solid #914732b0}
 .sq.reserve:before,.sq.inactive:before{content:'';position:absolute;width:87%;height:87%;border:3px solid #cb7908;box-shadow:0 0 0 1px #fff2ad;border-radius:50%;box-sizing:border-box;z-index:2}
 .sq.inactive:before{border:2px dashed #663956;box-shadow:none}
 .inactive .piece{opacity:.69;transform:scale(.87)}
 .lift .piece{z-index:12;opacity:1;filter:drop-shadow(0 6px 4px #19122555)}
-.wires{position:absolute;width:100%;height:100%;inset:0;pointer-events:none;z-index:1;stroke-linecap:round;stroke-width:5;stroke:#355473;opacity:.9}
-.wires .w{stroke:#fff7d4;filter:drop-shadow(0 1px 1px #352810bf)}
-.wires .lit{stroke:#088071;stroke-width:8;filter:drop-shadow(0 0 2px white)}
-.wires .dashed{stroke-dasharray:10 12}
+.wires{position:absolute;width:100%;height:100%;inset:0;pointer-events:none;z-index:1;stroke-linecap:round;stroke:#273747}
+.wires line{vector-effect:non-scaling-stroke;stroke-width:clamp(1.1px,.235cqw,1.75px);opacity:.82}
+.wires .w{stroke:#fffce7;filter:drop-shadow(0 0 1px #302035)}
+.wires .dashed{stroke:#9a6000;stroke-dasharray:4 5;filter:drop-shadow(0 0 1px #fff6cb)}
+.wires .lit{stroke:#00845f;stroke-width:clamp(3.8px,1cqw,7px);stroke-dasharray:none;opacity:1;filter:drop-shadow(0 0 1.5px #fffceb)}
 .tools{min-height:42px;gap:6px;justify-content:space-between;border-top:1px solid var(--line);padding-top:5px}
 #tools{gap:1px}
 .guide{gap:7px;flex-wrap:wrap}

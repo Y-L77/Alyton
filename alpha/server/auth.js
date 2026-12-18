@@ -47,7 +47,7 @@ async function identify(req,env,c){
 const memberOnly=c=>ok(c.member&&c.u,'Sign in and choose a handle first.',403)
 function preferences(v){
  const out={}
- for(const [k,options] of Object.entries({theme:['ink','cloud','sakura','night','grid'],board:['auto','jade','oak','slate','plum','mono'],pieces:['carved','print'],sound:['wood','glass','off'],links:['focus','all','off'],backdrop:['scene','plain','lines'],motion:['auto','off']})){
+ for(const [k,options] of Object.entries({theme:['ink','cloud','sakura','night','grid'],board:['auto','jade','oak','slate','plum','mono'],pieces:['carved','print'],sound:['wood','glass','off'],links:['path','all','off'],backdrop:['scene','plain','lines'],motion:['auto','off']})){
   if(options.includes(v?.[k]))out[k]=v[k]
  }
  return out

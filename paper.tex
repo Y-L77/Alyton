@@ -248,6 +248,22 @@ The alpha uses a common rules module for play and offline experiments. Its move 
 
 The hosted alpha is restricted to the owner. Multiplayer tests used isolated local browser identities. Gameplay records required for play and optional research participation are separate. No human performance data or comparative strength claim is introduced here.
 
+\section{Castling and the supply graph in version 0.5}
+\label{sec:castling05}
+On either home rank, castling sends the king from e to g and the i-rook to f, or the king from e to c and the a-rook to d. The king and that original rook must be unmoved. All three intervening squares must be empty, including of gold. Test for check before the action, after a hypothetical single king step with the rook still at home, and after both pieces have moved. Only active enemy attacks count. The hypothetical step never enters the history. The actual transition updates reserves once, tracking both pieces from their original squares.
+
+\paragraph{An example.}
+From the initial position, play
+\begin{center}
+\texttt{g2g3 d8d7 h1g2 c9e7 g1h3 b9a7 f1e3 d9d8 e1g1 e9c9}.
+\end{center}
+White castles to g1 and Black castles to c9. Moving the a9 rook to d9 removes the last route from a8 to a source. The black pawn stays put and enters reserve. This is a reproducible consequence of the supply rule.
+
+\paragraph{A bound using monotonicity.}
+Write the position as $(P,R)$, where $P$ contains the fields above apart from the version tag and $R$ is the set of remaining castling rights. Moving a king deletes both of its rights. Moving or losing an original rook deletes its corresponding right. Neither returning home nor replacing a rook restores a right. A fixed placement and reserve mask can therefore admit different legal moves, and repetition must include $R$.
+
+Let $N$ now bound the number of possible projections $P$ in this version. Although four rights allow sixteen subsets, on a single play they form a descending chain under inclusion. There can be at most four strict decreases, hence at most five intervals of constant rights. Within any one interval, each projection occurs at most twice before termination. A nonterminal history thus contains at most $10N$ occurrences, including its initial position. This argument does not estimate typical length or search difficulty.
+
 \section{What remains to be tested}
 For the new prototype I want to determine whether the rules create enjoyable sacrifices, alternate supply paths, reconnection tactics and meaningful skill progression. I also want to test whether graph-aware heuristics eliminate the proposed difficulty. A fair experiment must compare resource budgets, comparable rules, representative positions and strong baselines. Within-game Elo estimates may measure engine and human improvement against stable opponent pools; rating scales in different games are not directly interchangeable. Exact labels on small positions and practical continuation scores can complement rating curves. A negative result would still be useful.
 

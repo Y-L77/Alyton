@@ -18,15 +18,17 @@ My starting point is mathematics rather than a collection of novel rules. I inte
 - **Game model:** deterministic, perfect-information play with guaranteed termination independent of clocks.
 - **Practical design:** start from chess and an 8 × 8 board, but allow substantial changes to mechanics or board geometry when justified. Aim for approximately ten minutes of play at a reasonably fast pace.
 
-## Current candidate · Golden Knight v0.4
+## Current candidate · Golden Knight v0.5
 
 [Open the private alpha](https://alyton.outgoingcargo65.chatgpt.site) · [Application source](alpha/) · [Rules and project context](alpha/CONTEXT.md) · [Verification](alpha/VERIFICATION.md) · [Operations](alpha/OPERATIONS.md)
 
-The current rules authority is [Golden Knight v0.4](prototypes/golden-knight-v04/index.html). It uses automatic threefold repetition of the complete position including reserve, side and shared square. The fixed 160-ply cap has been removed. The server and browser use an independent rules module with both fatigue and pawn retreat enabled.
+[Golden Knight v0.5](alpha/CONTEXT.md) adds castling to [the original v0.4 game](prototypes/golden-knight-v04/index.html). Move the king from e to g or c to send the rook from i to f or a to d. The shared rules module includes remaining castling rights, reserves, placement, the shared square and the side to move in the repetition key. The third occurrence draws automatically unless checkmate or stalemate ends the game first. There is no fixed turn cap. Existing v0.4 games retain their original rules.
+
+Thin lines show the complete supply network. Select a piece to trace a shortest path in green. The tenth lesson covers castling.
 
 The alpha adds server-authoritative games, profiles, invitations, a rating pool, an independent computer player, interactive lessons, analysis, opt-in study export and owner tools. Its deployment is deliberately owner-only. Do not make the source repository or its research assets public. The deployment workflow accepts only the separate Site checkout, whose tested source is mirrored in `alpha/`. The website never serves this repository.
 
-From `alpha/`, run `node scripts/build.mjs`, then `node scripts/local.mjs`. Test the rules against the private reference with `node tests/rules.mjs ../prototypes/golden-knight-v04/reference.cjs`. The original prototype, controls and earlier findings are retained below.
+From `alpha/`, run `node scripts/build.mjs`, then `node scripts/local.mjs`. Test v0.5 and check v0.4 compatibility against the private reference with `node tests/rules.mjs ../../prototypes/golden-knight-v04/reference.cjs`. The original prototype, controls and earlier findings are retained below.
 
 ## Earlier playable candidate · Golden Knight v0.3
 
@@ -79,7 +81,7 @@ Build the LaTeX documents with `latexmk -pdf design.tex` and `latexmk -pdf paper
 
 **Exploratory alpha · 18 December 2026**
 
-Golden Knight v0.4 is the current candidate. The v0.3 control remains playable. Original Supply Chess remains a control. Opening enumeration is reproducible, but greater breadth does not prove greater strong-move difficulty. No final ruleset, practical resistance result, new hardness theorem, verified endgame balance or human–engine advantage has been established. This is an independent investigation, not a peer-reviewed publication.
+Golden Knight v0.5 is the current candidate. The v0.3 control remains playable. Original Supply Chess remains a control. Opening enumeration is reproducible, but greater breadth does not prove greater strong-move difficulty. No final ruleset, practical resistance result, new hardness theorem, verified endgame balance or human–engine advantage has been established. This is an independent investigation, not a peer-reviewed publication.
 
 The intended final outputs are a technical report, a reproducible implementation with experiments, and a video essay provisionally titled *Killing Stockfish with Mathematics*. The title is a creative framing, not a claim that any engine has already been defeated.
 

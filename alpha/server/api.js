@@ -51,7 +51,7 @@ async function administration(c,op,d){
   const salt=uid()
   return {format:'alyton-research/1',records:await Promise.all(rows.map(async g=>{
    const t=JSON.parse(g.state)
-   return {rule:t.rule,start:pack(initial()),mode:g.mode,first:await hash(salt+g.white),second:g.black?await hash(salt+g.black):null,humanBlack:t.black,seconds:t.base,increment:t.inc,events:t.events,score:g.result,reason:t.reason,plies:t.events.length,highestRepetition:Math.max(...Object.values(t.keys.reduce((a,k)=>(a[k]=(a[k]||0)+1,a),{})))}
+   return {rule:t.rule,start:pack(initial(t.rule)),mode:g.mode,first:await hash(salt+g.white),second:g.black?await hash(salt+g.black):null,humanBlack:t.black,seconds:t.base,increment:t.inc,events:t.events,score:g.result,reason:t.reason,plies:t.events.length,highestRepetition:Math.max(...Object.values(t.keys.reduce((a,k)=>(a[k]=(a[k]||0)+1,a),{})))}
   }))}
  }else if(op==='prune'){
   await c.db.batch([

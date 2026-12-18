@@ -1,6 +1,6 @@
 import {local} from '../scripts/local.mjs'
 import assert from 'node:assert/strict'
-import {code} from '../shared/rules.js'
+import {code,initial,key,pack,RULE,LEGACY_RULE} from '../shared/rules.js'
 const {server,db,env}=local(':memory:',true)
 await new Promise(r=>server.listen(0,'127.0.0.1',r))
 const base='http://127.0.0.1:'+server.address().port
@@ -68,6 +68,27 @@ try{
  assert.equal(done.phase,'done');assert.equal((await b('me')).user.rating,1516)
  await a('act',{op:'resign',id:x.id,rev:x.rev},409)
  assert.equal((await a('me')).user.rating,1484)
+ // Persisted 0.4 games carry neither rights nor an extra key character.
+ for(const rule of [RULE,LEGACY_RULE]){
+  let table=await guest('create',{...game,mode:'local'})
+  assert.equal(table.rule,RULE)
+  if(rule===LEGACY_RULE){
+   const pos=initial(rule)
+   const data=JSON.parse(db.prepare('SELECT state FROM games WHERE id=?').get(table.id).state)
+   db.prepare('UPDATE games SET state=? WHERE id=?').run(JSON.stringify({...data,rule,p:pack(pos),keys:[key(pos)]}),table.id)
+  }
+  const play=(m,status=200)=>guest('act',{id:table.id,op:'move',m:code(m),rev:table.rev},status)
+  await play('e1g1',422)
+  for(const m of 'g2g3 a8a7 h1g2 a7a6 g1h3 a6a5 f1e3 a5a4'.split(' '))table=await play(m)
+  assert.equal(table.rule,rule)
+  if(rule===LEGACY_RULE)await play('e1g1',422)
+  else{
+   table=await play('e1g1')
+   assert.equal(table.events.length,9)
+   assert.equal(table.events.at(-1).label,'O-O')
+   assert.equal((await guest('game?id='+table.id)).events.at(-1).castle.rookTo,5)
+  }
+ }
  let t=await guest('create',{...game,mode:'local',base:10,inc:2})
  let y1=await guest('act',{id:t.id,op:'move',rev:0,m:code('e5c4')})
  assert(y1.times[0]>10000)

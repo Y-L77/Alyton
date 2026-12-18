@@ -1,3 +1,17 @@
+# Golden Knight v0.5 • 18 December 2026
+
+The shared rules, local Worker API, both engines and Chrome journeys passed. The opening counts remain 32, 988 and 32,027 through depth three. The 8,782-state comparison below was rerun against the v0.4 compatibility path. It provides no independent evaluation of castling.
+
+Castling tests cover both wings for both sides, all intervening squares including gold blockers, current check, transit and destination safety, inactive and reserve attackers, rook loss and replacement, moving a king or rook home again, check notation, serialization and repetition keys. New tables accept the move when eligible. The same action is rejected in a persisted v0.4 table.
+
+To reproduce a change in supply, play the following from the v0.5 starting position.
+
+    g2g3 d8d7 h1g2 c9e7 g1h3 b9a7 f1e3 d9d8 e1g1 e9c9
+
+The last two actions are O-O and O-O-O. Black's a8 pawn loses supply and receives reserve when the rook leaves a9. The browser test checks the position after a reload, a board flip, the second castle and transition to analysis. It checks v0.4 and v0.5 imports of the same opening before the castles.
+
+At 1420 and 390 CSS pixels, Chrome rendered 44 unique initial links. Selecting a1 kept that count and highlighted a path at least three times as wide as the other strokes. Switching network modes and completing all ten lessons passed. The browser checks used local test identities. Hosted sign-in was not exercised by these tests.
+
 # Alpha verification • 2026-12-18T00:39:31-05:00
 
 A clean local Worker build exported fetch and packaged ten allowlisted web resources. No private papers, user databases, benchmark screenshots or credentials enter this asset map. Review the build file before adding resources. This is an engineering record, not a security audit.

@@ -1,4 +1,4 @@
-import {initial,diagram,graph,coord,code,from,to,legal,replay,key,inCheck,cell,uci,TYPES,after,step,jumps,RULE} from '/shared/rules.js'
+import {initial,diagram,graph,coord,code,from,to,legal,replay,key,inCheck,cell,uci,TYPES,after,step,jumps,RULE,LEGACY_RULE,castleMove} from '/shared/rules.js'
 import {piece,logo,icon,avatar,scene} from '/art.js'
 import {lessonAt,lessons,about,credits} from '/book.js'
 const $=s=>document.querySelector(s),main=$('#main'),pop=$('#pop')
@@ -8,8 +8,8 @@ const tool=(a,i,title,on=false)=>B(a,I(i,19),'tool '+(on?'on':''),'title="'+titl
 const link=(n,l,i='')=>'<a href="#'+n+'" class="'+(page===n?'active':'')+'">'+(i?I(i):'')+l+'</a>'
 const setTitle=t=>document.title=t+' · Alyton'
 const colors=['White','Black'],modeNames={local:'Pass & play',bot:'Computer',private:'Invite a friend',casual:'Casual',rated:'Rated'}
-const settings={theme:'ink',board:'auto',pieces:'carved',sound:'wood',links:'focus',backdrop:'scene',motion:'auto'}
-let prefs={...settings},me={},page='play',part='',game=null,record=replay([]),index=0,selected=-1,flip=false,delay=0,timer=0,job=null,thinking=false,hint=null,offline=false,locked=false,epoch=0,analysisBase=[],puzzle=0,skip=false,studyTitle='',pending='',did=false,lessonPly=0
+const settings={theme:'ink',board:'auto',pieces:'carved',sound:'wood',links:'all',backdrop:'scene',motion:'auto'}
+let prefs={...settings},me={},page='play',part='',game=null,record=replay([]),index=0,selected=-1,flip=false,delay=0,timer=0,job=null,thinking=false,hint=null,offline=false,locked=false,epoch=0,analysisBase=[],studyRule=RULE,puzzle=0,skip=false,studyTitle='',pending='',did=false,lessonPly=0
 let setup={mode:'bot',color:'white',budget:1000,clock:'0',base:300,inc:2,observe:false,target:''}
 const here=()=>record.positions[index]
 async function api(path,data){
@@ -33,7 +33,7 @@ function nav(){
  <nav>${link('play','Play')}${link('learn','Learn')}${link('study','Analysis')}${link('games','Games')}${link('about','Notebook')}</nav>
  <div class="account">${tool('friends','friends','Friends and invitations')}${tool('style','theme','Appearance')}${me.user?B('profile',avatar(me.user.avatar)+'<span>'+esc(me.member?me.user.name:'Guest')+'</span>','user'):''}
  ${me.member?'':me.canReturn?B('return','Sign in','signin'):'<a class="signin" href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in</a>'}</div></div>`
- $('#footer').innerHTML=`<span>Golden Knight <i>v0.4</i></span>${link('about','About')}${link('credits','by lunai')}${B('privacy','Privacy','link')}${B('report','Report an issue','link')}${me.admin?link('admin','Admin'):''}`
+ $('#footer').innerHTML=`<span>Golden Knight <i id="rulesVersion">v0.5</i></span>${link('about','About')}${link('credits','by lunai')}${B('privacy','Privacy','link')}${B('report','Report an issue','link')}${me.admin?link('admin','Admin'):''}`
 }
 function apply(){
  Object.entries(prefs).forEach(([k,v])=>document.body.dataset[k]=v)
@@ -74,20 +74,31 @@ function pathToSource(p,g,i){
  }
  return []
 }
-function board(p,sel=-1,flipped=false,mode='focus',last=-1,suggestion=-1,view=false){
+function board(p,sel=-1,flipped=false,mode='all',last=-1,suggestion=-1,view=false){
  const g=graph(p),moves=sel>=0?legal(p,g).filter(m=>from(m)===sel).map(to):[]
  const route=pathToSource(p,g,sel),idx=i=>flipped?80-i:i
  const x=i=>idx(i)%9*100+50,y=i=>850-Math.floor(idx(i)/9)*100
- let lines='',sets=new Set()
+ const castles=new Map()
+ for(const dest of moves){
+  const move=castleMove(p,sel*81+dest)
+  if(move)castles.set(dest,move.notation)
+ }
+ let lines='',highlight='',sets=new Set()
  function line(a,b,bright=false,dash=false){
   const k=Math.min(a,b)*81+Math.max(a,b);if(sets.has(k))return;sets.add(k)
-  lines+='<line x1="'+x(a)+'" y1="'+y(a)+'" x2="'+x(b)+'" y2="'+y(b)+'" class="'+(bright?'lit':p.b[a]>0?'w':'b')+(dash?' dashed':'')+'"/>'
+  const segment='<line x1="'+x(a)+'" y1="'+y(a)+'" x2="'+x(b)+'" y2="'+y(b)+'" class="'+(bright?'lit':p.b[a]>0?'w':'b')+(dash?' dashed':'')+'"/>'
+  if(bright)highlight+=segment
+  else lines+=segment
  }
  if(mode!=='off'){
   for(let i=1;i<route.length;i++)line(route[i-1],route[i],true,route[i]===p.r)
   if(sel===p.r||mode==='all'){
-   for(let j of jumps[p.r])if(p.b[j])line(j,p.r,true,true)
-   if(mode==='all')for(let [a,b] of g.edges)line(a,b)
+   for(let j of jumps[p.r])if(p.b[j])line(j,p.r,sel===p.r,true)
+  }
+  const king=Math.abs(p.b[sel])===6
+  for(const [a,b] of g.edges){
+   const direct=king&&(a===sel||b===sel)
+   if(mode==='all'||direct)line(a,b,direct)
   }
  }
  const checked=inCheck(p,g)?p.b.indexOf(p.s*6):-1
@@ -99,17 +110,18 @@ function board(p,sel=-1,flipped=false,mode='focus',last=-1,suggestion=-1,view=fa
   if(last>=0&&[from(last),to(last)].includes(i))classes.push('last')
   if(suggestion>=0&&[from(suggestion),to(suggestion)].includes(i))classes.push('suggest')
   let label=coord(i)+' · '+name+(cond?' · '+cond:'')
+  if(castles.has(i)){classes.push('castle');label+=' · Castle '+castles.get(i)}
   let tag=view?'div':'button'
-  cells+='<'+tag+' class="'+classes.join(' ')+'" '+(view?'':'data-sq="'+i+'"')+' aria-label="'+label+'" title="'+label+'">'+(n%9===0?'<small>'+coord(i)[1]+'</small>':'')+(n>=72?'<small class="file">'+coord(i)[0]+'</small>':'')+(v?piece(v):'')+'</'+tag+'>'
+  cells+='<'+tag+' class="'+classes.join(' ')+'" '+(view?'':'data-sq="'+i+'"')+' aria-label="'+label+'" title="'+label+'">'+(n%9===0?'<small>'+coord(i)[1]+'</small>':'')+(n>=72?'<small class="file">'+coord(i)[0]+'</small>':'')+(v?piece(v):castles.has(i)?'<span>'+castles.get(i)+'</span>':'')+'</'+tag+'>'
  }
- return '<div class="board" aria-label="Golden Knight board">'+cells+'<svg class="wires" aria-hidden="true" viewBox="0 0 900 900">'+lines+'</svg></div>'
+ return '<div class="board" aria-label="Golden Knight board">'+cells+'<svg class="wires" aria-hidden="true" viewBox="0 0 900 900">'+lines+highlight+'</svg></div>'
 }
 function trace(){
  const p=here(),g=graph(p),i=selected
  if(i<0)return ''
  if(i===p.r)return '<b>Golden Knight</b> · Shared by both players. Jump to an empty square.'
  let name=TYPES[Math.abs(p.b[i])],route=pathToSource(p,g,i)
- return '<b>'+name+' · '+coord(i)+'</b> '+(p.f[i]?'Reserve until its owner moves.':!g.on[i]?'Inactive. Quiet moves only.':route.length===1?'King · source of supply.':'Supply via '+route.map(coord).join(' › '))+(Math.abs(p.b[i])===7&&legal(p).includes(i*81+p.r)?' · Swap available':'')
+ return '<b>'+name+' · '+coord(i)+'</b> '+(p.f[i]?'Reserve until its owner moves.':!g.on[i]?'Inactive. Quiet moves only.':route.length===1?'Source of supply.':'Supply via '+route.map(coord).join(' › '))+(Math.abs(p.b[i])===7&&legal(p).includes(i*81+p.r)?' · Swap available':'')
 }
 function clockText(ms){
  let cs=Math.max(0,ms<10000?Math.floor(ms/1000):Math.ceil(ms/1000))
@@ -143,6 +155,7 @@ function tick(){
 setInterval(tick,180)
 function renderBoard(motion=false){
  if(!$('#position'))return
+ $('#rulesVersion').textContent=here().rights==null?'v0.4':'v0.5'
  const p=here(),old=[...document.querySelectorAll('#position .sq')].map(el=>[+el.dataset.sq,el.getBoundingClientRect(),el.className])
  let next=page==='learn'?code(record.moves[lessonPly]||'a1a1'):hint?.move??-1
  if(page==='learn'&&record.moves.length===lessonPly)next=-1
@@ -156,8 +169,9 @@ function renderBoard(motion=false){
   for(let [i,box,cls] of old){
    const tile=$('[data-sq="'+i+'"]'),art=tile?.querySelector('svg')
    if(!art)continue
-   if(i===to(ev.m)||ev.swap&&i===from(ev.m)){
-    const start=old.find(([j])=>j===(i===from(ev.m)?to(ev.m):from(ev.m)))[1]
+   if(i===to(ev.m)||ev.swap&&i===from(ev.m)||i===ev.castle?.rookTo){
+    const origin=i===ev.castle?.rookTo?ev.castle.rookFrom:i===from(ev.m)?to(ev.m):from(ev.m)
+    const start=old.find(([j])=>j===origin)[1]
     art.animate([{transform:'translate('+(start.x-box.x)+'px,'+(start.y-box.y)+'px)'},{transform:'none'}],{duration:185,easing:'ease-out'})
    }else if(['inactive','reserve','supplied'].some(k=>cls.includes(k)!==tile.classList.contains(k)))art.animate([{opacity:.48,transform:'scale(.77)'},{opacity:1,transform:'none'}],380)
   }
@@ -263,7 +277,7 @@ function accept(data){
   if(same&&data.events?.length===record.events.length+1){
    const ev=data.events.at(-1),p=after(record.p,ev.m)[0]
    record.positions.push(p);record.keys.push(key(p));record.events.push(ev);record.p=p;record.end=data.reason
-  }else record=replay(data.events||[])
+  }else record=replay(data.events||[],initial(data.rule))
   if(!watch)index=record.events.length
   selected=-1
  }
@@ -333,7 +347,7 @@ function hit(i){
   }
   if(page==='study'){
    if(index===record.events.length&&record.end)return say('This line has ended. Go back one move.')
-   stop();record=replay([...record.events.slice(0,index),m]);index++;selected=-1;note();renderBoard(true);panel();return
+   stop();record=replay([...record.events.slice(0,index),m],record.positions[0]);index++;selected=-1;note();renderBoard(true);panel();return
   }
   if(!game){
    if(setup.mode==='local'||setup.mode==='bot'&&setup.color==='white')return startGame(m).catch(failure)
@@ -357,7 +371,7 @@ function appearance(){
  ${item('pieces','Pieces',[['carved','Enamel'],['print','Woodcut']])}
  ${item('backdrop','Background',[['scene','Mountain fog'],['lines','Graph paper'],['plain','Solid']])}
  ${item('sound','Sound',[['wood','Wood'],['glass','Glass'],['off','Silent']])}
- ${item('links','Network',[['focus','When selected'],['all','All connections'],['off','Hidden']])}
+ ${item('links','Network',[['all','All connections'],['path','When selected'],['off','Hidden']])}
  ${item('motion','Motion',[['auto','Use device setting'],['off','Reduced']])}</div><p>Changes are saved as you go.</p>`)
 }
 let saveChain=Promise.resolve()
@@ -399,8 +413,9 @@ function privacy(){
  ${me.member&&me.user?B('consent',me.user.consent?'Withdraw research consent':'Opt in to research','primary wide'):'<p>Guest play is excluded from research.</p>'}`)
 }
 function help(){
- modal('Field guide',`<p>Win by checkmate. Tap a piece to trace its shortest supply path. A solid target is a quiet move, a ring indicates an occupied destination.</p>
+ modal('Field guide',`<p>Win by checkmate. Thin lines connect friendly pieces. Dashed lines lead to gold. Select a piece to trace a shortest supply path in green. A solid target is a quiet move, a ring indicates an occupied destination.</p>
  <div class="guideList">${[[8,'Golden Knight','Either side may jump it to an empty square. It blocks lines, never attacks and powers pieces a knight jump away.'],[7,'General','Moves as a knight. Under active attack it can swap with gold.'],[5,'Queen','Slides up to three squares straight or two diagonally.'],[1,'Pawn','Can step back quietly. Captures forward and promotes to a queen.']].map(([n,title,t])=>'<div>'+piece(n)+'<p><b>'+title+'</b> '+t+'</p></div>').join('')}</div>
+ ${here().rights==null?'<p>This game uses v0.4, before castling.</p>':'<p><b>Castling</b> Move your king from e to g or c. The rook crosses to f or d. Neither may have moved. All three squares between them must be vacant. Your king cannot start in check, cross an attacked square or land in check.</p>'}
  <p>Supplied pieces can capture and check. A disconnected piece has one turn of reserve, marked amber. A broken ring means quiet moves only, except an eligible General swap. Three identical full positions draw automatically.</p><a class="primary wide" href="#learn">Interactive lessons</a>`)
 }
 const formText=(name,label,field,submit)=>modal(label,'<form id="'+name+'">'+field+'<button class="primary wide">'+submit+'</button></form>')
@@ -449,8 +464,9 @@ function demonstration(){
  $('#explain').textContent=demo?'Both pieces have one last reserve.':'The golden jump from e5 feeds g5.'
  $('[data-do="demo"]').textContent=demo?'Restore position':'Move gold'
 }
-function analyze(moves,title='Imported game'){
- const line=replay(moves)
+function analyze(moves,title='Imported game',rule=RULE){
+ const line=replay(moves,initial(rule))
+ studyRule=rule
  studyTitle=title;analysisBase=line.events
  if(page==='study'){stop();record=line;index=0;selected=-1;stage()}
  else location.hash='study'
@@ -469,7 +485,7 @@ async function route(){
    accept(data);if(data.id!==part)historyURL(data.id)
    timer=setTimeout(()=>poll(my),1000)
   }else if(page==='learn'){puzzle=lessons[+part]?+part:0;lessonPly=0;lesson();stage()}
-  else if(page==='study'){record=replay(analysisBase);stage()}
+  else if(page==='study'){record=replay(analysisBase,initial(studyRule));stage()}
   else if(page==='credits')main.innerHTML=credits()
   else if(page==='about'){main.innerHTML=about();demo=false;demonstration()}
   else if(page==='games')await gameList()
@@ -497,7 +513,7 @@ async function action(el){
  else if(a==='help')help()
  else if(a==='flip'){flip=!flip;renderBoard()}
  else if(a==='sound'){customize('sound',prefs.sound==='off'?'wood':'off');note();say('Sound · '+prefs.sound)}
- else if(a==='links'){customize('links',({focus:'all',all:'off',off:'focus'})[prefs.links]);say('Supply lines · '+prefs.links)}
+ else if(a==='links'){customize('links',({all:'path',path:'off',off:'all'})[prefs.links]);say('Supply lines · '+prefs.links)}
  else if(a==='profile'){if(location.hash==='#profile')await route();else location.hash='profile'}
  else if(a==='friends')await friends()
  else if(a==='restart'){lessonPly=0;lesson();stage()}
@@ -510,11 +526,11 @@ async function action(el){
  else if(['resign','agree','cancel','offer'].includes(a))modal(({resign:'Resign this game?',cancel:'Close this table?',agree:'Both players agree?',offer:'Offer a draw?'})[a],B('confirm','Confirm','primary wide','data-op="'+a+'"')+B('close','Go back','wide'))
  else if(a==='confirm'){pop.close();await act(d.op)}
  else if(['join','accept','decline','rematch'].includes(a))await act(a)
- else if(a==='analyse')analyze(record.events,modeNames[game.mode])
- else if(a==='reset'){record=replay(analysisBase);navigate(0)}
+ else if(a==='analyse')analyze(record.events,modeNames[game.mode],game.rule)
+ else if(a==='reset'){record=replay(analysisBase,initial(studyRule));navigate(0)}
  else if(a==='evaluate'){if(thinking){stop();panel()}else compute(true)}
- else if(a==='export')saveJson('Alyton-game.json',{rule:RULE,start:'standard',moves:record.events.map(e=>uci(e.m)),events:record.events,score:game?.result,reason:game?.reason||record.end})
- else if(a==='import')modal('Import game','<p>Choose an Alyton v0.4 JSON game record.</p><input name="record" type="file" accept=".json">')
+ else if(a==='export')saveJson('Alyton-game.json',{rule:game?.rule||studyRule,start:'standard',moves:record.events.map(e=>uci(e.m)),events:record.events,score:game?.result,reason:game?.reason||record.end})
+ else if(a==='import')modal('Import game','<p>Choose an Alyton v0.4 or v0.5 JSON game record.</p><input name="record" type="file" accept=".json">')
  else if(a==='register')register()
  else if(a==='privacy')privacy()
  else if(a==='report')formText('report','Report an issue','<label>Include a handle or game link if relevant. Please leave out personal details.<textarea required maxlength="800" name="text"></textarea></label>','Send privately')
@@ -551,8 +567,8 @@ document.addEventListener('change',async e=>{
   if(name==='record'&&t.files[0]){
    if(t.files[0].size>2000000)throw Error('Use a game file under 2 MB.')
    const d=JSON.parse(await t.files[0].text())
-   if(d.rule!==RULE||!Array.isArray(d.moves)||!d.moves.every(m=>typeof m==='string'&&/^[a-i][1-9][a-i][1-9]$/.test(m)))throw Error('Choose a Golden Knight v0.4 game.')
-   analyze(d.moves);pop.close()
+   if(![RULE,LEGACY_RULE].includes(d.rule)||!Array.isArray(d.moves)||!d.moves.every(m=>typeof m==='string'&&/^[a-i][1-9][a-i][1-9]$/.test(m)))throw Error('Choose a Golden Knight v0.4 or v0.5 game.')
+   analyze(d.moves,'Imported game',d.rule);pop.close()
   }
   if(name==='upload'&&t.files[0]){
    let f=t.files[0]
@@ -606,7 +622,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='f'&&$('#table')){flip=!flip;renderBoard()}
 })
 async function boot(){
- try{me=await api('me');prefs={...settings,...me.user?.prefs};apply();await route()}
+ try{me=await api('me');prefs={...settings,...me.user?.prefs};if(prefs.links==='focus')prefs.links='all';apply();await route()}
  catch(e){failure(e);main.innerHTML='<article class="reading"><h1>Connection interrupted</h1>'+B('retry','Try again')+'</article>'}
 }
 window.addEventListener('hashchange',route)

@@ -16,7 +16,7 @@ function clock(t,now){
 const finalScore=s=>s===1?'1-0':s===-1?'0-1':'½-½'
 async function options(c){
  const rec=await c.one("SELECT data FROM config WHERE id='active'")
- return rec?JSON.parse(rec.data):{online:true,rated:true,version:1,rule:RULE}
+ return rec?{...JSON.parse(rec.data),rule:RULE}:{online:true,rated:true,version:1,rule:RULE}
 }
 async function createGame(c,d,follow=null){
  const {id,now,one,run}=c
@@ -71,7 +71,7 @@ async function view(c,id,rev){
  const mine=seat(g,c.id),t=JSON.parse(g.state)
  if(g.phase==='wait'&&!mine){
   ok(g.mode==='private'&&(!g.target||g.target===c.id),'Invitation unavailable',403)
-  return {id,mode:g.mode,phase:'invite',base:t.base,inc:t.inc,observe:!!g.observe,name:(await c.one('SELECT name FROM users WHERE id=?',g.white))?.name,rev:g.rev}
+  return {id,rule:t.rule,mode:g.mode,phase:'invite',base:t.base,inc:t.inc,observe:!!g.observe,name:(await c.one('SELECT name FROM users WHERE id=?',g.white))?.name,rev:g.rev}
  }
  ok(mine||(g.observe&&g.phase!=='wait')||g.target===c.id&&g.phase==='cancelled','Private game',403)
  if(g.phase==='live'&&t.base&&Math.min(...clock(t,c.now))<=0)return changeGame(c,{id,rev:g.rev,op:'flag'})
