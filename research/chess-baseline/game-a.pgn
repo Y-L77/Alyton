@@ -1,0 +1,16 @@
+[Event "Alyton chess baseline - unassisted"]
+[Site "Manual relay to Chess.com"]
+[Date "2026.12.17"]
+[Round "A"]
+[White "Chess.com Maximum"]
+[Black "Luna"]
+[Result "1-0"]
+
+{Exact time setting unconfirmed. Game Review ratings White 2350, Black 1450.}
+1. e4 b6 2. d4 e6 3. Nf3 Nc6 4. Bd3 Nb4 5. Be2 d5
+6. Ne5 f6 7. Bb5+ Ke7 8. a3 fxe5 9. dxe5 Ba6
+10. Ba4 Nxc2+ 11. Bxc2 h6 12. Qg4 d4 13. Bb3 Qc8
+14. Nd2 c5 15. Nc4 Qc7 16. Nd6 c4 17. Bd1 Qc5
+18. Qf4 Kd7 19. Qf7+ Ne7 20. O-O Qxe5 21. Bf4 Qf6
+22. Ba4+ b5 23. Nxb5 Bxb5 24. Bxb5+ Kc8 25. Qe8+ Kb7
+26. Qd7+ Kb6 27. Bc7+ Kc5 28. b4+ cxb3 29. Rfc1# 1-0
