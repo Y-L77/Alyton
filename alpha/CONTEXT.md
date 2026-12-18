@@ -34,3 +34,7 @@ A two-sided game server owns clocks and all decisions. An elapsed interval is ch
 - Keep source-only records separate from player-facing content. No external fonts, images, analytics or engine libraries. Runtime infrastructure includes Sites, Workers and D1. Test tools include Node, SQLite, Chromium and Playwright.
 
 For v0.4 differential testing save the original prototype's function makeEngine() through its closing brace, before the subsequent const E= assignment, prefixed by module.exports= in a trusted private .cjs fixture. Pass its path relative to tests/rules.mjs. It stays outside the public artifact. Retain the fixed seed and report mismatches before accepting a rules change.
+
+## Interface revision (18 December)
+
+Owner requested a separate homepage, crisp board response, Vs bot, a direct rules page, a low-key credits page without a real-name heading, and multiplayer marked coming soon. Preserve server, engine and v0.5 rules. Analysis is removed from normal navigation and its legacy route opens Home. Existing online tables and backend remain; new online play is not advertised. Browser uses immutable position view caches, selected-piece safety checks, persistent square DOM nodes, 90 ms remote movement animation and immediate optimistic legal move display with server confirmation or rollback. New games start via the explicit start button; successful creation goes directly to the table without a redundant fetch. No new ratings or rule changes. Synchronize the Site checkout and run browser tests before publishing.

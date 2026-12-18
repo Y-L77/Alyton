@@ -25,3 +25,7 @@ A clean local Worker build exported fetch and packaged ten allowlisted web resou
 A pawn attack lookup error surfaced during perft and was corrected before differential testing. Early browser tests also selected hidden actions and assumed a default mode despite preserved choices. The selectors now target the visible panel and explicitly choose the mode. No game-rule changes were made.
 
 The HTML reference is held separately from deployed assets. The test harness uses provider simulations and local SQLite. Real account recovery, accessibility with assistive hardware, hosted multi-visitor concurrency, capacity, paid-tier requirements and abuse resistance have not been certified.
+
+## Interface revision (source mirror only)
+
+Passed JavaScript syntax checks, markup checks and 5,670 selected-square legal-move comparisons across 70 positions. The actual optimistic move/accept implementation passed a stubbed-network/DOM unit harness for immediate display, acknowledgment, rejection rollback and navigation epoch isolation. Browser integration tests were updated but have not been run for this revision. Earlier browser results apply to the previous interface. Hosted publication and subjective responsiveness remain unverified.

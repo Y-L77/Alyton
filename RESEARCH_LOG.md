@@ -228,3 +228,17 @@ The owner requested castling and a permanent thin network with a stronger green 
 The position key gains four irreversible rights. Returning home cannot restore them. Along any history the rights set can change at most four times. The new paper and design sections give the resulting five-interval termination bound and a ten-ply example where Black castles and the a8 pawn enters reserve. The rendering deduplicates reciprocal links and emphasizes a shortest path while leaving the network visible.
 
 Local tests covered all four castles, safety and blockers, rook loss, permanent rights, old game imports, the server move gate, both engines, ten lessons and desktop and mobile layouts. The earlier 8,782-state comparison passed in compatibility mode. The v0.5 castles have targeted tests only. Access remains owner-only. The hosted service reported success. Authenticated gameplay was exercised locally with test identities. Effects on opening balance and engine difficulty remain unknown.
+
+
+## 007 · Simpler alpha interface and faster board interaction
+
+**Recorded:** 18 December 2026 (exact time not recorded)  
+**Prior commit:** d62b3843bf67f89ce1a1c56022b3d7acf375d3a4  
+**Responsiveness commit:** f4e5d2162f276a8d900bcba5cb82493704e9045b  
+**Interface commit:** 315a52165f172b1079e69021e83ea882f6baf00b
+
+The owner reported sluggish move response and requested a real home screen, a direct rules reference rather than scripted lessons, no analysis page, a low-key credits page with a GitHub link and no personal name, Vs bot as the main mode, and multiplayer marked coming soon. The mirrored alpha frontend now has these routes. Local pass-and-play and stored game replay remain. Existing multiplayer backend and table links are retained; new online options are removed from normal navigation, not disabled at the API level. No rule, engine or database change was made.
+
+The earlier client waited for the server before painting moves and recreated every board square, measuring its layout on each selection. The revised client validates a chosen move locally, displays its resulting position before awaiting persistence, then reconciles against the authoritative response or rolls back on failure. It caches supply graphs per immutable position and tests only selected-piece candidates, updates existing square nodes, removes supply pulsing and shortens opponent animation. Dragging clears its transform before committing. Game creation skips the redundant table fetch.
+
+**Verification:** A fixed-seed 70-position walk compared selected-piece move lists with the full legal list at all 81 squares (5,670 comparisons, all equal). Syntax and rules/credits markup checks passed. Actual client accept/act functions and shared rules were exercised in an isolated JavaScript harness with stubbed network/DOM: immediate preview, one acknowledgment, rejection rollback and stale-response rejection all passed. Updated browser regression tests target navigation, delayed acknowledgment, rollback, drag, reload and bot response; not executed in this chat. Earlier full browser tests are retained in Git history; backend tests are unchanged. Neither rendered layout nor production latency has been measured. The Site checkout and deployment still require synchronization and verification. No hosted update is claimed.
