@@ -254,3 +254,7 @@ The owner asked for smoother drag-and-drop, a visible supply switch, four named 
 Arrows and highlights are private to the current board view. They survive orientation changes and supply toggles, and clear on a position change. The standard game rules, two search implementations and database schema are unchanged. Alpha, Beta, Gamma and Delta use the existing time budgets with different search depth settings. Treat the level names as configuration labels. Their relative strength has not been measured in a match series.
 
 Local rules, engine, API and Chromium tests passed, including rejected move rollback, pointer cancellation, flipping a marked board and simulated touch. All four bot profiles made a reply and kept their names on reload and in the archive. See [the test record](alpha/VERIFICATION.md). The hosted alpha remains owner-only.
+
+## 009 · A random baseline for Baby
+
+18 December 2026. Alpha now samples uniformly from legal actions, replacing depth-one evaluation. Existing Alpha tables use the new policy on future moves. New bot events identify Random separately from earlier Aster evaluations. The other three profiles are unchanged. Opening selection intervals, engine, API and browser checks passed. Site source 876e3c1ce08c3d7c7769d8447e66b825b166c985.

@@ -248,7 +248,7 @@ function positionTitle(){
  const p=here(),end=index===record.events.length&&record.end
  return end?status(end):side(p.s)+(visual(p).checked>=0?' in check':' to move')
 }
-const info=result=>result?'<span class="numbers">'+botProfile(result.budget??game?.budget).name+' · d'+result.depth+' · '+result.nodes.toLocaleString()+' nodes · '+result.ms+' ms</span>':''
+const info=result=>result?.version==='Random'?'<span class="numbers">Alpha · Random move</span>':result?'<span class="numbers">'+botProfile(result.budget??game?.budget).name+' · d'+result.depth+' · '+result.nodes.toLocaleString()+' nodes · '+result.ms+' ms</span>':''
 function panel(){
  const box=$('#panel');if(!box)return
  const onlineGame=online()

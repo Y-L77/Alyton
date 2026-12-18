@@ -2,6 +2,10 @@ import {diagram,initial,key,legal,step} from '../shared/rules.js'
 import {search} from '../engine/aster.js'
 import {baseline} from '../engine/baseline.js'
 import assert from 'node:assert/strict'
+import {randomMove} from '../shared/bots.js'
+const opening=legal(initial())
+assert.equal(randomMove([]),-1)
+for(const [i,m] of opening.entries())assert.equal(randomMove(opening,()=>(i+.5)/opening.length),m)
 for(let fn of [baseline,search]){
  const p=initial(),k=key(p),r=fn(p,[k],{nodes:900,ms:Infinity})
  assert(legal(p).includes(r.move));assert(r.nodes<=900);assert.equal(key(p),k)

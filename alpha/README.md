@@ -16,11 +16,11 @@ Right-drag between squares to draw an arrow. Right-click one square to highlight
 
 ## Opponents
 
-All four bots use Aster with different search settings. Existing games keep their time budget and receive the corresponding display name.
+Alpha selects uniformly from all legal moves. Beta, Gamma and Delta use Aster with different search settings. Existing games keep their time budget and receive the corresponding display name.
 
 | Bot | Difficulty | Maximum main search depth | Time ceiling |
 |---|---|---:|---:|
-| Alpha | Baby | 1 ply | 250 ms |
+| Alpha | Baby | No search | Random move |
 | Beta | Beginner | 2 plies | 1 s |
 | Gamma | Intermediate | 4 plies | 3.5 s |
 | Delta | Max | 14 plies | 8 s |

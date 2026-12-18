@@ -148,7 +148,7 @@ try{
   await p.getByText('Your move',{exact:true}).waitFor()
   await move(p,'e2e4');await p.locator('.numbers').waitFor();await p.getByText('Your move',{exact:true}).waitFor()
   assert.equal(await p.locator('#north .player b').textContent(),'Alpha')
-  assert.match(await p.locator('.numbers').innerText(),/Alpha · d1/)
+  assert.match(await p.locator('.numbers').innerText(),/Alpha · Random move/)
   await p.close()
  }
  await touchChecks()

@@ -126,7 +126,8 @@ async function changeGame(c,d){
   let info
   if(g.mode==='bot'&&side===(t.black?1:-1)){
    const src=d.info||{},n=k=>Number.isFinite(src[k])?Math.round(Math.max(-1e9,Math.min(src[k],1e9))):0
-   info={version:'Aster 1.0',bot:botProfile(t.budget).name,budget:t.budget,depth:n('depth'),score:n('score'),nodes:n('nodes'),ms:n('ms'),source:'client'}
+   info=botProfile(t.budget).random?{version:'Random',bot:botProfile(t.budget).name,budget:t.budget,source:'client'}:
+    {version:'Aster 1.0',bot:botProfile(t.budget).name,budget:t.budget,depth:n('depth'),score:n('score'),nodes:n('nodes'),ms:n('ms'),source:'client'}
   }
   const r=step(unpack(t.p),d.m,t.keys,info);ok(r,'Illegal move',422)
   t.p=pack(r.q);t.keys.push(r.k);t.events.push({...r.event,elapsed:Math.max(0,now-t.since)})
