@@ -238,6 +238,16 @@ The following move lists are transcribed from my recorded games; replay with Lun
 {\small Game C review, cropped to the analysis panel. White includes ten human-selected opening moves; Luna begins at the bold move.}
 \end{center}
 
+\section{Production alpha and rules revision 0.4}
+\label{sec:alpha04}
+The supplied Golden Knight 0.4 prototype replaces the fixed 160-ply budget with an automatic draw on the third occurrence of a full position. The nine-file array, shared knight, General, restricted queen, retreating pawns and supply fatigue remain. Checkmate and stalemate take priority. Pawn retreats make a clock reset on every pawn action an inadequate proof of termination.
+
+Let $P$ record placement, shared square, side, reserve and the fixed rules configuration. The current action counter is excluded. If the finite set of such positions has cardinality $N$, then a nonterminal history contains at most $2N$ occurrences including its initial position. Another occurrence must repeat some position for the third time. This proves finiteness and gives no practical length estimate. Exact search may need occurrence counts for earlier positions as well as the current $P$. Results for the earlier constant-horizon family do not classify this revision.
+
+The alpha uses a common rules module for play and offline experiments. Its move ordering can reuse a previously preferred move while recomputing the value in the current repetition context. The specialist and material control use different evaluation functions and should be compared under matched budgets. Opening enumeration reproduced $32$, $988$ and $32{,}027$ action sequences. A differential check of $8{,}782$ sampled states found agreement with the supplied reference on tested state and legality fields. The sampling policy favored available swaps. This is an engineering check, not an independent proof of correctness or evidence of resistance.
+
+The hosted alpha is restricted to the owner. Multiplayer tests used isolated local browser identities. Gameplay records required for play and optional research participation are separate. No human performance data or comparative strength claim is introduced here.
+
 \section{What remains to be tested}
 For the new prototype I want to determine whether the rules create enjoyable sacrifices, alternate supply paths, reconnection tactics and meaningful skill progression. I also want to test whether graph-aware heuristics eliminate the proposed difficulty. A fair experiment must compare resource budgets, comparable rules, representative positions and strong baselines. Within-game Elo estimates may measure engine and human improvement against stable opponent pools; rating scales in different games are not directly interchangeable. Exact labels on small positions and practical continuation scores can complement rating curves. A negative result would still be useful.
 

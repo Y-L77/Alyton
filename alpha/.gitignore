@@ -1,0 +1,7 @@
+dist/
+site.tar.gz
+*.sqlite*
+.env*
+!.env.example
+node_modules/
+*.log

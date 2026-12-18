@@ -1,0 +1,13 @@
+# Alpha verification • 2026-12-18T00:39:31-05:00
+
+A clean local Worker build exported fetch and packaged ten allowlisted web resources. No private papers, user databases, benchmark screenshots or credentials enter this asset map. Review the build file before adding resources. This is an engineering record, not a security audit.
+
+- Opening sequence counts 32, 988 and 32,027. Direct tests include fatigue order, swaps, protected gold, restricted queen, retreat, promotion, checkmate, stalemate, serialization and automatic threefold.
+- Independent differential comparison to the owner's supplied 0.4 engine. 80 seeded paths, at most 110 plies each. 8,782 matched states, 106 checks, 855 jumps, 881 swaps, 377 captures and 3,797 positions containing reserve. The policy deliberately preferred available swaps. It compares exact actions, piece arrays, side-specific checks, terminal decisions, supply, reserve and gold. It estimates no natural frequencies.
+- Tests of the local SQLite adapter exercised separate identities, uniqueness, privacy, friend acceptance, invitations, forged moves, stale revisions, server timeout and increment, statistics, Elo and repeated settlement, targeted access, guest exclusion, opt-in and withdrawal, reporting, moderation, version controls and deletion.
+- Chrome in independent desktop and phone contexts, with a third spectator context. Registration through local test identity, sign-out and return, profile edit and refresh, theme persistence, invitation, reconnection after reload, threefold completion, saved result, analysis and branch, nine interactive lessons, credits, notebook diagram, bot reply, pass-and-play, rated match, spectator view, friends, guest switch and research choice passed. Desktop 1420 × 924, phone 390 × 844 and additional 768/844-wide contexts. Hosted login and real devices need separate checks.
+- Both engines preserved the root, selected a legal move at 900 visits, handled an already-drawn root and found the rook mate in the test. Two offline 250-visit smoke runs ended by threefold at 12 and 7 plies. Too few games to estimate strength. Repetition remains worth studying.
+
+A pawn attack lookup error surfaced during perft and was corrected before differential testing. Early browser tests also selected hidden actions and assumed a default mode despite preserved choices. The selectors now target the visible panel and explicitly choose the mode. No game-rule changes were made.
+
+The HTML reference is held separately from deployed assets. The test harness uses provider simulations and local SQLite. Real account recovery, accessibility with assistive hardware, hosted multi-visitor concurrency, capacity, paid-tier requirements and abuse resistance have not been certified.

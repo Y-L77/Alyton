@@ -18,7 +18,17 @@ My starting point is mathematics rather than a collection of novel rules. I inte
 - **Game model:** deterministic, perfect-information play with guaranteed termination independent of clocks.
 - **Practical design:** start from chess and an 8 × 8 board, but allow substantial changes to mechanics or board geometry when justified. Aim for approximately ten minutes of play at a reasonably fast pace.
 
-## Current playable candidate: Golden Knight v0.3
+## Current candidate · Golden Knight v0.4
+
+[Open the private alpha](https://alyton.outgoingcargo65.chatgpt.site) · [Application source](alpha/) · [Rules and project context](alpha/CONTEXT.md) · [Verification](alpha/VERIFICATION.md) · [Operations](alpha/OPERATIONS.md)
+
+The current rules authority is [Golden Knight v0.4](prototypes/golden-knight-v04/index.html). It uses automatic threefold repetition of the complete position including reserve, side and shared square. The fixed 160-ply cap has been removed. The server and browser use an independent rules module with both fatigue and pawn retreat enabled.
+
+The alpha adds server-authoritative games, profiles, invitations, a rating pool, an independent computer player, interactive lessons, analysis, opt-in study export and owner tools. Its deployment is deliberately owner-only. Do not make the source repository or its research assets public. The deployment workflow accepts only the separate Site checkout, whose tested source is mirrored in `alpha/`. The website never serves this repository.
+
+From `alpha/`, run `node scripts/build.mjs`, then `node scripts/local.mjs`. Test the rules against the private reference with `node tests/rules.mjs ../prototypes/golden-knight-v04/reference.cjs`. The original prototype, controls and earlier findings are retained below.
+
+## Earlier playable candidate · Golden Knight v0.3
 
 **[Play Golden Knight v0.3](prototypes/golden-knight-v03/index.html)** (download the raw HTML and open locally in a browser).
 
@@ -26,7 +36,7 @@ A 9 × 9 board with a shared, nonattacking, uncapturable Golden Knight at e5. Bo
 
 | Version | Status |
 | --- | --- |
-| [Golden Knight v0.3](prototypes/golden-knight-v03/index.html) | Active experimental candidate; owner found it fun |
+| [Golden Knight v0.3](prototypes/golden-knight-v03/index.html) | Superseded control. Owner found it fun |
 | [Supply Chess](prototypes/supply-chess/index.html) | Original 8 × 8 control |
 | [Relay Chamber](prototypes/relay-chamber/index.html) | Rejected after owner playtesting; archived unchanged |
 | [Earlier Astra Golden Knight](prototypes/golden-knight/index.html) | Archived shrinking-board experiment, distinct from v0.3 |
@@ -67,9 +77,9 @@ Build the LaTeX documents with `latexmk -pdf design.tex` and `latexmk -pdf paper
 
 ## Research status
 
-**Exploratory prototypes · 17 December 2026**
+**Exploratory alpha · 18 December 2026**
 
-Golden Knight v0.3 is playable and the active experimental candidate. Original Supply Chess remains a control. Opening enumeration is reproducible, but greater breadth does not prove greater strong-move difficulty. No final ruleset, practical resistance result, new hardness theorem, verified endgame balance or human–engine advantage has been established. This is an independent investigation, not a peer-reviewed publication.
+Golden Knight v0.4 is the current candidate. The v0.3 control remains playable. Original Supply Chess remains a control. Opening enumeration is reproducible, but greater breadth does not prove greater strong-move difficulty. No final ruleset, practical resistance result, new hardness theorem, verified endgame balance or human–engine advantage has been established. This is an independent investigation, not a peer-reviewed publication.
 
 The intended final outputs are a technical report, a reproducible implementation with experiments, and a video essay provisionally titled *Killing Stockfish with Mathematics*. The title is a creative framing, not a claim that any engine has already been defeated.
 
