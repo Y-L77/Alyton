@@ -258,3 +258,20 @@ Local rules, engine, API and Chromium tests passed, including rejected move roll
 ## 009 · A random baseline for Baby
 
 18 December 2026. Alpha now samples uniformly from legal actions, replacing depth-one evaluation. Existing Alpha tables use the new policy on future moves. New bot events identify Random separately from earlier Aster evaluations. The other three profiles are unchanged. Opening selection intervals, engine, API and browser checks passed. Site source 876e3c1ce08c3d7c7769d8447e66b825b166c985.
+
+
+## 010 · Comparative engine difficulty, exact win fragility and an upper bound
+
+**Recorded:** 20 December 2026 (consolidation date; exact time not recorded)  
+**Prior main:** `9ea309ac685b6abcb9df6ba0be0821b0b873022b`  
+**Original private research commit:** `7485d0e4b70e86da1f1c3d73f62896edd64d4ff7`
+
+**Objective and changes.** The owner requested quantifiable comparisons against chess and Arimaa, theoretical classification and a separate private research branch. Astra (GPT-6.3 Extra High) ran the pilot without changing rules. Preserve the complete 22-file research directory, including HTML, exact solvers, raw decisions, protocol, code, validation and instructions; update `design.tex` (accessible investigation), `paper.tex` (formal proof, methods and results), title dates, bibliography and archive/project indexes. Preserve previous entries and the original research branch; no alpha or deployment changes.
+
+**Mathematics.** For an explicitly generalized odd n >= 9 board, Astra gives a singly exponential forced-win algorithm even with an explicit prior legal history: redirect future entries into previously twice-seen keys to a draw sink, then compute the designated-player reachability attractor. Decreasing rank avoids repetition; from outside, the opponent can prevent a win. Time 2^O(n^2) poly(input length), an EXPTIME upper bound, not a hardness reduction. A constructed f5-d4 move cuts two defensive channels and disconnects five pawns; reserve and ten legal reconnection replies illustrate why static Minimum Label Cut does not immediately imply game-hardness.
+
+**Evidence.** Primary samples of 192 winning rook roots per game matched on shortest mate distance (48 each of 3, 5, 7, 9 plies). At 16k nodes W/F counts were Alyton 105/99, chess 192/166, 9x9 control 192/171; 12 ms win counts 148/192/192. Initial quantitative gaps passed; stronger predefined criterion failed because random win preservation averaged 6.0% Alyton vs 93.5% chess, with disjoint rootwise ranges. Separate JS sample had 107/192 vs 192/192 wins preserved at 16k; enhanced Alyton 114/192. Study A145 has one winning move out of 25, mate in nine plies; the drawing Rb5 was chosen even at 256k nodes. Fatigue and gold-supply interaction: 74,192 wins versus 46,712 with fatigue alone and 248 in either fatigue-off case, on the same 34,984,464 roots, net 27,480. Effective d3 branching among completed early random trees was 9.92, 11.98 and 15.60, two Alyton caps. Arimaa averaged 20,903 distinct full-turn successors; rabbit races differ from rook studies. No Sharp/Stockfish or human trial.
+
+**Verification and attribution.** Astra reports 13,491 first-choice checks and 5,664 deterministic rerun records; corrected a third-occurrence bug in its secondary code before final reporting. Primary grid 8,736 plus 576 Aster decisions; secondary archive 8,232. Timing variation and an interruption are retained. Sol read the report, protocol and numerical summaries and drafted the two documents; no independent rerun of the benchmark or peer review is claimed. The owner selected the question and requested two expository levels. No global resistance or mathematical hardness lower bound is asserted.
+
+**Next.** Freeze v0.5; match winning-choice densities, legal counts, mate distance and forcing status in defending and attacking studies; use competent-play middlegames, independent reference decisions, comparable specialists and CPU budgets. Pursue a mechanically checked forced-switch construction. More unmatched rook wins would not fix the confound.
