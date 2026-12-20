@@ -52,6 +52,12 @@ Run `node tests/v03-perft.cjs` to reproduce the baseline and v0.3 opening sequen
 
 [Chess baseline experiment](research/chess-baseline/README.md): playable independent Luna engine, opening-handoff version, two PGNs and the original review screenshots. Two unassisted performances were reported near 1400 (one documented at 1450); a human-assisted opening game was rated 2000 in Game Review. These are preliminary single-game estimates, not measured Elo or evidence of Alyton resistance.
 
+## 20 December: comparative engine pilot
+
+[Readable investigation](design.tex) · [Formal report](paper.tex) · [Astra's original report](research/engine-pilot-2026-12-20/Alyton-Difficulty.html) · [Replication instructions and data](research/engine-pilot-2026-12-20/README.md).
+
+At 16,000 nodes the common positional search preserved 105/192 selected Alyton rook wins versus 192/192 in chess and the 9 × 9 control. Fastest-mate counts were 99/192 versus 166/192 and 171/192. The stronger planned criterion failed: a random legal move preserves victory 6.0% of the time in Alyton versus 93.5% in chess, with disjoint rootwise ranges. The result concerns fragile endings, not overall game difficulty. The pilot also establishes an EXPTIME upper bound for the explicitly generalized forced-win problem with threefold repetition, not a hardness lower bound. Sol reviewed the report without independently rerunning the experiments.
+
 ## Method
 
 The original workflow began with a broad mathematical survey. After several proposals missed the intended chess-like feel, I shifted to iterative game design: use mathematics to generate mechanics, playtest early, and investigate the surviving design rigorously. One ordinary move per turn is now a strong preference; large action spaces are not a goal in themselves. I will evaluate promising constructions through human playtesting and controlled computational experiments, revising or rejecting them when evidence warrants it.
@@ -79,9 +85,9 @@ Build the LaTeX documents with `latexmk -pdf design.tex` and `latexmk -pdf paper
 
 ## Research status
 
-**Exploratory alpha · 18 December 2026**
+**Exploratory alpha · 20 December 2026**
 
-Golden Knight v0.5 is the current candidate. The v0.3 control remains playable. Original Supply Chess remains a control. Opening enumeration is reproducible, but greater breadth does not prove greater strong-move difficulty. No final ruleset, practical resistance result, new hardness theorem, verified endgame balance or human–engine advantage has been established. This is an independent investigation, not a peer-reviewed publication.
+Golden Knight v0.5 is the current candidate. The v0.3 control remains playable. Original Supply Chess remains a control. Opening enumeration is reproducible, but greater breadth does not prove greater strong-move difficulty. The pilot yields limited evidence on selected fragile rook wins and an EXPTIME upper bound. No final ruleset, general resistance ranking, hardness lower bound, verified endgame balance or human–engine advantage has been established. This is an independent investigation, not a peer-reviewed publication.
 
 The intended final outputs are a technical report, a reproducible implementation with experiments, and a video essay provisionally titled *Killing Stockfish with Mathematics*. The title is a creative framing, not a claim that any engine has already been defeated.
 
