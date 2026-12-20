@@ -27,7 +27,7 @@
   \vspace{0.3em}
   {\Large #2\par}
   \vspace{0.9em}
-  {\normalsize Yipeng Lu \hfill 17 December 2026\par}
+  {\normalsize Yipeng Lu \hfill 20 December 2026\par}
   {\small\color{muted}#3\par}
   \vspace{0.5em}
   {\color{linecolor}\hrule}
@@ -38,7 +38,7 @@
 \opening{Technical report / prototype draft}{An investigation into computationally resistant games}{Independent research project \quad $\cdot$ \quad Unreviewed working draft}
 
 \begin{abstract}
-Can a game be easy to learn while its strong moves are difficult to compute? I investigate this question through mathematical game design rather than by trying to solve chess or an open problem. Several exploratory constructions revealed the difference between adding choices and changing strategic relationships. My first playable prototype, Supply Chess, uses an undirected defense network rooted at each king to govern capture and check. Its static blocking problem has a precise label-cut representation; this is not a hardness proof for the game itself. A specialist audit challenges the initial mechanism; I then develop Golden Knight v0.3 with reversible pawns, a shared supply source, a conditional General swap and reserve supply. I report the rationale, negative results and reproducible opening counts. No comparative engine-resistance result is yet established.
+Can a game be easy to learn while its strong moves are difficult to compute? I investigate this question through mathematical game design rather than by trying to solve chess or an open problem. Several exploratory constructions revealed the difference between adding choices and changing strategic relationships. My first playable prototype, Supply Chess, uses an undirected defense network rooted at each king to govern capture and check. Its static blocking problem has a precise label-cut representation; this is not a hardness proof for the game itself. A specialist audit challenges the initial mechanism; I then develop Golden Knight v0.3 with reversible pawns, a shared supply source, a conditional General swap and reserve supply. The v0.5 pilot establishes an explicit-board EXPTIME upper bound for forced wins under threefold repetition and compares exactly solved endings. At 16,000 visits common positional search preserves 105 of 192 selected Alyton wins versus 192 of 192 in chess. Disjoint winning-move densities confound the comparison; the stronger prespecified criterion fails. No hardness lower bound or general engine-resistance ranking is established.
 \end{abstract}
 
 \section*{A note to the reader}
@@ -264,11 +264,124 @@ Write the position as $(P,R)$, where $P$ contains the fields above apart from th
 
 Let $N$ now bound the number of possible projections $P$ in this version. Although four rights allow sixteen subsets, on a single play they form a descending chain under inclusion. There can be at most four strict decreases, hence at most five intervals of constant rights. Within any one interval, each projection occurs at most twice before termination. A nonterminal history thus contains at most $10N$ occurrences, including its initial position. This argument does not estimate typical length or search difficulty.
 
+\section{Comparative forced-win pilot, 20 December 2026}
+\label{sec:pilot20}
+The independent AI-assisted pilot studies Golden Knight v0.5 at revision \texttt{9ea309ac68}, using the authoritative rules module \cite{astra2026pilot}. I commissioned the comparison and reviewed its report and numerical summaries with Sol. The original protocol, code and results are preserved; I have not independently rerun the replication package in this consolidation. The local plan preceded primary performance trials, not a public preregistration. Further matching and extended budgets are exploratory.
+
+\subsection{Decision problem and explicit-history upper bound}
+Fix an odd board width $n\geq9$ and put $m=n^2$. Generalize v0.5 with unrestricted rook and bishop rays and the existing bounded queen and other fixed displacements. Use second and penultimate ranks for pawn double steps, corner rooks and central home king for castling. Permit explicit locally consistent placements with one king per colour and one neutral, without requiring reachability from a fixed opening. Include side to move, reserve bits and four castling rights. An optional explicit legal prefix gives prior occurrences; verify it by replay and reject continuations through terminal states.
+
+\begin{definition}
+$\mathsf{AWIN}$ asks whether a designated player has a forced checkmate from such a diagram and history. In a fresh query the root has occurred once. Stalemate and automatic third occurrence of a complete key draw; checkmate has precedence. Clocks and resignations are excluded.
+\end{definition}
+The number of complete keys is bounded by
+\[
+V=32m\,29^{m-1}=2^{O(m)}.
+\]
+There are two movers, sixteen rights subsets, $m$ neutral locations and at most $1+2\cdot7\cdot2=29$ other-cell encodings (empty, or colour, type and reserve). This overcounts invalid diagrams. There are $O(m)$ candidates: each sliding destination permits at most one nearest unobstructed origin along a directed ray, and other actions have constant multiplicity per origin. Geometric graph construction and connectivity take $O(m)$ word operations by analogous ray accounting. The direct all-children filter rebuilding supply and reserve takes $O(m^2)$ word operations and polynomial working storage. Consequently the graph of complete keys and legal transitions, ignoring repetition, is singly exponential.
+
+\begin{proposition}
+For the explicit-board $\mathsf{AWIN}$ problem, with total input length $L$ including any explicit prior history, deterministic time $2^{O(n^2)}\operatorname{poly}(L)$ suffices. In particular, the generalized decision problem is in EXPTIME.
+\end{proposition}
+\begin{proof}
+Resolve terminal roots first. Let $H_2$ be the set of keys seen twice in the supplied prefix, including the current occurrence. Redirect future entries into $H_2$ to a draw sink. If the root belongs to $H_2$, permit its initial departure via a separate copy. No live prefix contains a twice-seen checkmate key. Temporarily score infinite play as a draw.
+
+Let $W_0$ be the designated player's winning checkmates and hold terminal vertices fixed while computing
+\[
+W_{j+1}=W_j\cup\operatorname{Pre}_{\exists}(W_j)
+                   \cup\operatorname{Pre}_{\forall,+}(W_j).
+\]
+The first predecessor operator adds attacking vertices with a successor in $W_j$; the second adds defending vertices with a nonempty successor set entirely inside $W_j$. Let $W$ denote the fixed point. From a vertex in $W$, choose an attacking successor of strictly smaller entrance rank. Every defence also strictly lowers rank. The resulting path reaches a winning checkmate without revisiting an ordinary key; no key initially seen at most once can reach a third occurrence. This strategy remains winning with future repetition restored. Outside $W$, the defender can stay outside or reach a non-winning terminal. Restoring threefold can only end such avoidance earlier with a non-win. Therefore the attractor decides the actual forced-win question. Prefix verification takes polynomial time in $L$; graph construction and attractor computation take polynomial time in the exponential graph size.
+\end{proof}
+For fresh histories, entrance rank also gives the shortest worst-case mate distance. Arbitrary histories require the twice-seen set; the result does not validate placement-only search caches. Forbidding a third occurrence as an illegal move would require separate analysis. Removal of a constant horizon does not imply a hardness lower bound.
+
+No PSPACE-hardness or EXPTIME-hardness reduction is established. The generalized chess reduction \cite{fraenkel1981chess} and Arimaa reduction \cite{rin2024arimaa} do not transfer directly: bounded queen rays obstruct long channels, unsupplied pieces retain quiet mobility, and retreats and shared jumps add escape routes. A forced switch with controlled tempo and unwanted exits remains a missing construction.
+
+\subsection{Primary protocol and exact decision measures}
+The primary cohort contains 192 fresh locally legal winning rook-versus-king diagrams per game: 48 sampled with replacement at shortest mate lengths $3,5,7,9$ plies. Alyton adds the neutral; no initial reserve or rights are present. The nine-by-nine control uses ordinary movement; extra board space and its asymmetric empty file do not control every design difference. Retrograde solving labels every legal choice. Let $W(s,a)$ indicate preservation of a forced win, and $F(s,a)$ also require attaining the shortest mate under optimal delay. Credit all ties. A common iterative-deepening alpha--beta search uses separate node and time budgets, counting recursive entries including interrupted iterations.
+
+For a fixed cohort $S$ and budget grid $\mathcal B$, define
+\[
+\widehat A_G(B)=\frac{1}{|S|}\sum_{s\in S}F(s,a_B(s)),
+\qquad
+\widehat C_{80}(G)=\min\{B\in\mathcal B:\widehat A_G(B)\geq .8\}.
+\]
+Here $a_B(s)$ is the selected action. An unreached grid threshold is censored; accuracy need not be monotone. Replacing $F$ by $W$ gives the win-preservation counterpart. These are engine- and cohort-dependent statistics, not universal complexity constants.
+
+\begin{center}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+\textbf{Limit}&\textbf{Chess}&\textbf{$9\times9$}&\textbf{Alyton}\\
+\midrule
+250 nodes & 192/123 & 192/124 & 42/38\\
+2,000 nodes & 192/165 & 192/162 & 100/95\\
+16,000 nodes & 192/166 & 192/171 & 105/99\\
+64,000 nodes & 192/168 & 192/170 & 148/138\\
+2 ms & 192/167 & 192/168 & 106/100\\
+12 ms & 192/169 & 192/171 & 148/138\\
+50 ms & 192/178 & 192/183 & 150/144\\
+\bottomrule
+\end{tabular}
+
+{\small Primary positional kernel: number preserving win / finding fastest mate, out of 192.}
+\end{center}
+At 16,000 nodes the win-preservation contrast (Alyton minus chess) is $-45.3$ percentage points, with stratified bootstrap 95\% interval $[-51.0,-39.6]$. At 12 ms it is $-22.9$ ($[-27.6,-17.7]$). Fastest-mate contrasts are $-34.9$ ($[-42.2,-27.6]$) and $-16.1$ ($[-22.4,-9.9]$), respectively. These intervals represent position variation, not architecture or hardware uncertainty. With a win valued at $+1$ and draw $0$, mean outcome regret at 16,000 nodes is $87/192=0.453$ for Alyton and zero for chess. Both controls reach 80\% fastest-mate accuracy at 2,000 nodes; Alyton does not through 64,000 nodes or 50 ms. This is censoring, not a measured complexity multiplier.
+
+\paragraph{Prespecified criterion and common support.}
+The primary numerical gaps pass the ten-point and confidence-interval criteria, but the stronger common-support condition fails. For uniform legal sampling the average win-preserving probabilities are 93.5\%, 95.5\% and 6.0\% respectively. The rootwise ranges in chess ($52.9$--$100$\%) and Alyton ($3.1$--$26.1$\%) are disjoint. Matching mate distance does not match selectivity. The evidence concerns fragile wins and cannot isolate general search resistance.
+
+\subsection{Replication and sensitivity}
+A separate JavaScript implementation with independently drawn roots preserved 107/192 Alyton wins and found 100/192 fastest mates at 16,000 nodes, versus 192/192 and 173/192 in chess. At 12 ms the corresponding counts were 119/192 and 112/192 against 192/192 and 173/192. Enhanced ordering, history-safe shallow bounds and transposition hints improved the Alyton node-limited counts to 114/192 and 109/192; the timed result did not improve. Extending longer roots to 256,000 visits, retaining proved shorter roots, yielded 149/192 wins and 138/192 fastest mates. A late-third-occurrence bug and unsafe score reuse were corrected before final reporting. Aster achieved 128/192 win preservation and 123/192 fastest mates in the primary sample with 16,000 visits, but uses a different representation and runtime. Exact table lookup solves this small domain by moving cost offline.
+
+The exploratory uniquely fastest subset gave 53.8\% versus 87.4\% fastest accuracy at 16,000 visits, with equal distance weights. Additional matching on legal count and checking status left only 13 pairs (6 versus 10 correct). Static one-ply fastest accuracy was 49/192 Alyton versus 44/192 chess in the secondary cohort, so static evaluation is not uniformly worse. Root A145, White Kc8/Re5, Black Ka9 and gold c9, has one win \texttt{e5c5} in nine plies among 25 legal moves; compact search chose drawing \texttt{e5b5} at every tested node limit including 256,000. The report embeds the exact replay; the example was selected after measurement.
+
+\subsection{Search breadth and mechanism ablation}
+Thirty-two independent seeded random trajectories per chess-family game were sampled at 6, 12, 18 or 24 plies. For each completed depth-three tree solve $1+b+b^2+b^3=N_3$ for effective branching $b$ given its visits $N_3$, then average.
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Metric}&\textbf{Chess}&\textbf{$9\times9$}&\textbf{Alyton}\\
+\midrule
+Opening perft 1 & 20 & 22 & 32\\
+Opening perft 2 & 400 & 484 & 988\\
+Opening perft 3 & 8,902 & 11,965 & 32,027\\
+Mean legal actions & 27.0 & 35.4 & 39.1\\
+Mean two-ply paths & 859 & 1,148 & 1,550\\
+Mean depth-two visits & 113 & 160 & 335\\
+Effective width (depth 3) & 9.92 & 11.98 & 15.60\\
+Depth-three completion & 32/32 & 32/32 & 30/32\\
+\bottomrule
+\end{tabular}
+\end{center}
+The two capped Alyton trees are excluded from the effective-width mean. The random positions are not representative of expert middlegames. Paired ablations at fixed diagrams show 4.97 additional legal actions from shared jumps and 3.22 from retreating pawns. Fatigue reduced depth-two visit counts in this sample, and only three General swaps were available. The effect of rule complexity on pruning is not monotone.
+
+In an exact factorial intervention, gold remains movable and blocks rays throughout. On 34,984,464 common fresh white-to-move, no-reserve, rights-free rook diagrams:
+\begin{center}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+\textbf{Fatigue}&\textbf{Gold supplies}&\textbf{Wins}&\textbf{Longest (plies)}\\
+\midrule
+Off&Off&248&1\\
+Off&On&248&1\\
+On&Off&46,712&5\\
+On&On&74,192&17\\
+\bottomrule
+\end{tabular}
+\end{center}
+The interaction contrast $74{,}192-46{,}712-248+248=27{,}480$ reproduces the earlier census. Only $0.212\%$ of the full locally valid domain is won. This measures solvability, not search effort. Two separately implemented retrograde solvers reportedly agree on all distance counts.
+
+The static Minimum Label Cut correspondence holds for frozen geometry and inert blockers. For a finite minimum channel cut $\lambda$ and minimum blockers $\beta$, each square intersects at most four nearest-pair line families, so $\lceil\lambda/4\rceil\leq\beta\leq\lambda$. A locally legal f5--d4 knight move interrupts two channels b4--f4 and d2--d6 and disconnects five pawns. They retain reserve; ten replies restore supply to the unmoved d6 pawn immediately. This is an overlapping-label intervention in legal play, not a reduction from general label cut to a forced win.
+
+\subsection{Arimaa, validation and limitations}
+Full-turn enumeration of 16 sampled Arimaa positions averaged 20,903 distinct successor boards. Atomic steps and complete turns must be distinguished. The one-rabbit-per-side solver classifies 5,320 locally valid nonterminal states; most three-turn winning races are solved at shallow budgets. Five-turn races were also tested. Material and objective differ from the rook test, and no full-material Arimaa specialist, Sharp or Stockfish was run. A game-wide ranking is unsupported.
+
+The primary grid contains 8,736 decisions plus 576 Aster decisions; secondary records contain 8,232 decisions. Astra reports cross-checking 13,491 first-choice labels and 49,611 full-board two-ply paths, and reproducing 5,664 deterministic node-budget records. The timing variation and an interrupted Aster record preclude portable speed claims. No human performance data were obtained. The archived sources allow future verification. Priority is matching winning-move density, legal counts, forcing status and distance in defensive and attacking studies, followed by independently adjudicated competent-play positions and comparable specialists. The result demonstrates a limited empirical gap and the stated theoretical upper bound, not general engine resistance or a hardness lower bound.
+
 \section{What remains to be tested}
 For the new prototype I want to determine whether the rules create enjoyable sacrifices, alternate supply paths, reconnection tactics and meaningful skill progression. I also want to test whether graph-aware heuristics eliminate the proposed difficulty. A fair experiment must compare resource budgets, comparable rules, representative positions and strong baselines. Within-game Elo estimates may measure engine and human improvement against stable opponent pools; rating scales in different games are not directly interchangeable. Exact labels on small positions and practical continuation scores can complement rating curves. A negative result would still be useful.
 
 \section*{Draft status and attribution}
-This is a preliminary, unreviewed design report, not a completed paper or a claim of mathematical discovery. The earlier Astra reports and the present implementation were AI-assisted; I direct the project, supply gameplay feedback and am responsible for reviewing the resulting mathematics and evidence. The design record and timestamped research log preserve the source reports, decisions, limitations and next steps. The original Deep Research output was unavailable and is not used as evidence.
+This is a preliminary, unreviewed technical report. The upper-bound proof and pilot are attributed to the AI-assisted investigation; no novelty or peer-review claim is made. The earlier Astra reports and the present implementation were AI-assisted; I direct the project, supply gameplay feedback and am responsible for reviewing the resulting mathematics and evidence. The design record and timestamped research log preserve the source reports, decisions, limitations and next steps. The original Deep Research output was unavailable and is not used as evidence.
 
 \bibliographystyle{plain}
 \bibliography{references}
