@@ -43,3 +43,8 @@ The updated paper and design record summarize the audit's mathematical, engine, 
 ## 17 December: independent classical-chess control
 
 [Chess baseline experiment](chess-baseline/README.md) preserves both engine sources, two available PGNs and the original review screenshots. The second unassisted game is reported but its artifacts are missing. The paper reproduces the two move lists and review figures. No actual Elo or causal opening effect is established.
+
+
+## 20 December: independent comparative engine pilot
+
+[Original interactive HTML](engine-pilot-2026-12-20/Alyton-Difficulty.html) · [Replication instructions](engine-pilot-2026-12-20/README.md) · [Pre-measurement protocol](engine-pilot-2026-12-20/PLAN.md). All 22 files from the original private research commit `7485d0e4b70e86da1f1c3d73f62896edd64d4ff7` are integrated unchanged. The pilot tests v0.5 pinned at `9ea309ac685b6abcb9df6ba0be0821b0b873022b`; it supplies an explicit-board EXPTIME upper bound, comparative results on fragile rook wins and a reproduced fatigue/gold-supply census. The stronger comparison criterion failed because win-preserving choice densities have no common support. Arimaa comparisons do not establish a whole-game ranking. Astra reports internal cross-checks; Sol reviewed the artifacts without independently executing the package. Earlier entries retain their historical verification status.
