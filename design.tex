@@ -27,7 +27,7 @@
   \vspace{0.3em}
   {\Large #2\par}
   \vspace{0.9em}
-  {\normalsize Yipeng Lu \hfill 17 December 2026\par}
+  {\normalsize Yipeng Lu \hfill 20 December 2026\par}
   {\small\color{muted}#3\par}
   \vspace{0.5em}
   {\color{linecolor}\hrule}
@@ -35,7 +35,7 @@
 }
 \fancyhead[R]{\small\textcolor{muted}{DESIGN RECORD}}
 \begin{document}
-\opening{Working investigation / 003}{Design and mathematical foundations}{Independent applied mathematical investigation \quad $\cdot$ \quad Living document}
+\opening{Working investigation / 004}{Design and mathematical foundations}{Independent applied mathematical investigation \quad $\cdot$ \quad Living document}
 
 \section{Introduction}
 I want to build a game that is easy for a human to learn but difficult for an engine to play well. Chess is the natural starting point: an engine need not solve chess to identify remarkably strong moves. Rather than simply enlarging the search tree, I want to investigate whether the mathematics underlying a game can make the strategic value of its moves difficult to extract.
@@ -253,8 +253,57 @@ Write the position as $(P,R)$, where $P$ contains the fields above apart from th
 
 Let $N$ now bound the number of possible projections $P$ in this version. Although four rights allow sixteen subsets, on a single play they form a descending chain under inclusion. There can be at most four strict decreases, hence at most five intervals of constant rights. Within any one interval, each projection occurs at most twice before termination. A nonterminal history thus contains at most $10N$ occurrences, including its initial position. This argument does not estimate typical length or search difficulty.
 
+\section{20 December: can an engine actually find the winning move?}
+\label{sec:pilot20-design}
+I had a playable game, but I still needed to test whether it achieved my original ambition. I commissioned Astra (GPT-6.3 Extra High) to compare the current Golden Knight v0.5 against chess and Arimaa without changing the rules. Its independent AI-assisted investigation, original HTML, code and raw data are archived \cite{astra2026pilot}. I reviewed the report and results with Sol; this consolidation is not another execution of the experiments.
+
+\subsection*{What does harder mean?}
+Imagine giving an engine a puzzle and enough computation to investigate only a few thousand possibilities. Can it recognize a winning move? I separate two questions: whether a forced win can be determined efficiently on arbitrarily large boards, and how much computation a real engine needs to choose a good move. Generalized chess is EXPTIME-complete \cite{fraenkel1981chess}; generalized Arimaa is known to be PSPACE-hard \cite{rin2024arimaa}. These facts alone do not determine which game is harder to play well.
+
+\subsection*{The first controlled comparison}
+Astra solved rook-versus-king endings exactly, adding the shared knight in Alyton. For each of chess, a nine-by-nine ordinary-movement control and Alyton, it sampled 192 winning positions: 48 each with shortest forced mates in three, five, seven and nine plies (one ply is one player's turn). The common search algorithm had the same node budgets in all three games. Any move preserving the win counted; a second, stricter measure demanded the fastest mate.
+
+\begin{center}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+\textbf{Node limit}&\textbf{Chess}&\textbf{$9\times9$ control}&\textbf{Alyton}\\
+\midrule
+250 & 100\% & 100\% & 21.9\%\\
+2,000 & 100\% & 100\% & 52.1\%\\
+16,000 & 100\% & 100\% & 54.7\%\\
+64,000 & 100\% & 100\% & 77.1\%\\
+\bottomrule
+\end{tabular}
+
+{\small Percentage of choices that preserve a forced win, primary positional search.}
+\end{center}
+At 16,000 visits the search found the fastest mate in 86.5\% of chess studies, 89.1\% of the larger-board controls and 51.6\% of Alyton studies. At 64,000 it reached 71.9\% in Alyton. A second JavaScript implementation with separately drawn positions reproduced the broad pattern. Chess exceeded 80\% fastest-mate accuracy at the 2,000-node test point, while Alyton did not through 64,000 nodes. These budgets do not establish a precise multiplicative difficulty ratio.
+
+There is a catch. A randomly chosen legal move keeps the win on average 93.5\% of the time in the chess sample, but just 6.0\% in Alyton. One can make a poor chess move and still win; Alyton's wins are exceptionally fragile. This is interesting in its own right, but our samples are not equally selective. The stronger predefined criterion failed because the ranges of winning-move density do not overlap. I want to address that confound rather than hide it.
+
+\subsection*{One winning move, twenty-four draws}
+White has Kc8 and Re5, Black Ka9, gold c9, White to move with no reserve or castling rights and a fresh history. Of 25 legal actions only \texttt{e5c5} wins, in nine plies. One longest defensive line is
+\begin{center}
+\small\texttt{e5c5 c9a8 c5c7 a8b6 c7a7 b6a8 c8c9 a8b6 b6c8}.
+\end{center}
+The rook checks from a7 while surviving on reserve. White spends its next turn moving the king, allowing the reserve to expire. The final move uses the shared knight to reactivate the rook and give mate. The compact positional search selected the drawing \texttt{e5b5} at 2,000, 16,000, 64,000 and 256,000 nodes. Enhanced search also missed the win at its tested budgets. This example was chosen after inspection for its explanatory value; the reported accuracy includes all sampled roots. The archived HTML lets the reader step through it.
+
+\subsection*{Which mathematical mechanisms matter?}
+In 32 independently sampled random early-game positions per chess-family game, average legal moves were 27.0, 35.4 and 39.1 for chess, the larger-board control and Alyton. Effective branching after pruning to depth three was 9.92, 11.98 and 15.60 among completed searches; two Alyton trees hit the cap. Shared jumps add approximately five legal moves and backward pawns approximately three. General swaps were too uncommon in this sample to judge.
+
+The strongest structural result comes from an exact census. With the movable blocking knight present in all variants, disabling fatigue leaves 248 winning diagrams whether gold supplies or not. Enabling fatigue yields 46,712 wins without gold supply and 74,192 with it, out of the same 34,984,464 fresh white-to-move, no-reserve, rights-free diagrams. The longest mate increases from five to 17 plies with gold supply and fatigue. The interaction adds a net 27,480 wins, reproducing the earlier investigation. It changes which positions are winnable, not necessarily the computational effort required. Only 0.212\% of the entire domain is won, and these diagrams need not be reachable from the opening.
+
+Minimum Label Cut also survives in play: a legal black knight move f5--d4 crosses two defensive channels and disconnects five pawns in Astra's constructed diagram. The pawns keep reserve and White has ten immediate replies restoring supply to the target d6. This demonstrates the mathematical idea and why turning a static cut into a game-hardness proof is difficult.
+
+\subsection*{What I can conclude}
+Astra supplied an EXPTIME upper bound for forced wins with automatic third-occurrence draws, even with a supplied legal history. Loosely, a winning strategy can always reduce its distance to mate without revisiting a position; keys seen twice before the search require special treatment. The proof is presented in the formal report. We have not obtained a hardness lower bound.
+
+Arimaa's sampled full turns produced an average of 20,903 distinct next boards. Its one-rabbit-per-side races were comparatively easy for the tested search, but this is not comparable to Alyton rook tactics; no full-material Arimaa specialist was tested. Neither Stockfish nor Sharp was run. No general ranking or human advantage follows.
+
+I intend to keep v0.5 and test harder defensive and attacking chess studies with comparable numbers of winning or drawing choices. Then I can investigate competent-play middlegames with independent adjudication and equivalent specialist optimization. For a lower-bound proof the first concrete objective is a forced-switch gadget that controls all unintended escape moves.
+
 \section{Current status}
-Golden Knight v0.5 is the active exploratory candidate. Version 0.4 is the pre-castling control. The 0.3 version is retained as a control. Original Supply Chess is frozen as a control; the chamber experiment is archived. No version is a final ruleset. No new hardness theorem, novel research claim, demonstrated engine resistance, verified side balance or human advantage is established. The original reports are AI-generated, Astra's reported experiments are not independently reproduced, and the full Deep Research output was never recovered; an earlier purported shortlist is excluded from the evidence. The next step is to play and record games, identify the mechanic's weaknesses, and only then commission deeper mathematical or engine analysis if warranted.
+Golden Knight v0.5 remains the active exploratory candidate. Earlier rules and controls are retained. The 20 December study supplies an explicit-board EXPTIME upper bound and evidence of difficulty in selected fragile rook wins; its stronger comparison criterion did not pass. No hardness lower bound, general engine-resistance ranking, verified balance or human advantage is established. Sol reviewed the archived pilot but did not rerun it. Prior reports without companion data remain unverified. Prioritize matched-choice studies and stronger specialist evaluation over another rules revision.
 
 \bibliographystyle{plain}
 \bibliography{references}
