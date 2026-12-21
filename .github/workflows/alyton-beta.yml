@@ -31,7 +31,7 @@ jobs:
         run: |
           npm test
           npm run validate
-          node tests/rules.mjs ../prototypes/golden-knight-v04/reference.cjs
+          node tests/rules.mjs ../../prototypes/golden-knight-v04/reference.cjs
       - name: Check the queue, ratings and game ledger
         run: node tests/beta.mjs
       - name: Prepare a temporary browser outside the checkout

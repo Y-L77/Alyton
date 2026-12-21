@@ -103,6 +103,8 @@ try{
  while(all.length<312)all.push(...(await guest('moves?id='+long.id+'&after='+all.length)).events)
  assert.deepEqual(all.map(e=>e.m),list)
  assert.equal(key(replay(all).p),key(p))
+ const bytes=db.prepare('SELECT sum(length(CAST(event AS BLOB))+length(CAST(position_key AS BLOB))+length(actor)+length(game)) n FROM game_moves WHERE game=?').get(long.id).n
+ console.log('312-ply sample bytes before indexes, numeric fields and SQLite overhead:',bytes)
  assert.equal(long.events.length,128)
  assert.equal(state(long.id).events.length,0);assert.equal(state(long.id).keys.length,1)
  assert.equal(db.prepare('SELECT game FROM game_moves WHERE game=?').all(long.id).length,312)

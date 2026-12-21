@@ -148,6 +148,7 @@ async function view(c,id,rev,matched=false){
  let players=await c.many('SELECT id,name,avatar,rating FROM users WHERE id IN (?,?)',g.white,g.black||'')
  const player=id=>{let u=players.find(t=>t.id===id);return u?{name:u.name,avatar:u.avatar,rating:u.rating}:{name:'Former player',avatar:'moon'}}
  let pair=[player(g.white),player(g.mode==='bot'?g.white:g.black)]
+ if(g.phase==='wait')pair[1]={name:'Open seat',avatar:'rook'}
  if(g.mode==='local')pair=[{name:'White',avatar:'jade'},{name:'Black',avatar:'rook'}]
  if(g.mode==='bot')pair[t.black?0:1]={name:botProfile(t.budget).name,avatar:'crane',bot:true,rating:t.botRating}
  for(let i=0;i<2;i++)if(t.seats?.[i])pair[i].rating=t.seats[i].rating

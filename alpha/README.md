@@ -40,7 +40,7 @@ Visit http://127.0.0.1:4196. The development adapter persists to local.sqlite. P
 ## Verify
 
     npm test
-    node tests/rules.mjs ../../alpha-reference.cjs
+    node tests/rules.mjs ../../prototypes/golden-knight-v04/reference.cjs
     node tests/browser.mjs
     node tests/beta.mjs
     node tests/multiplayer.mjs
