@@ -1,0 +1,1853 @@
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,amsthm,booktabs,tabularx,array}
+\usepackage{xcolor,fancyhdr,graphicx}
+
+\definecolor{ink}{HTML}{243D53}
+\definecolor{muted}{HTML}{526473}
+\definecolor{linecolor}{HTML}{CBD5DC}
+
+\usepackage[
+    colorlinks=true,
+    linkcolor=ink,
+    citecolor=ink,
+    urlcolor=ink
+]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.65em}
+\setlength{\headheight}{15pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+
+\fancyhead[L]{\small\textcolor{muted}{ALYTON}}
+\fancyhead[R]{\small\textcolor{muted}{RESEARCH PAPER}}
+
+\fancyfoot[L]{\small\textcolor{muted}{Yipeng Lu}}
+\fancyfoot[R]{\small\thepage}
+
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newtheorem{conjecture}{Conjecture}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+
+\newcommand{\opening}[3]{%
+    {\small\color{muted}\MakeUppercase{#1}\par}
+    \vspace{0.7em}
+    {\huge\bfseries\color{ink} Alyton\par}
+    \vspace{0.3em}
+    {\Large #2\par}
+    \vspace{0.9em}
+    {\normalsize Yipeng Lu \hfill 20 December 2026\par}
+    {\small\color{muted}#3\par}
+    \vspace{0.5em}
+    {\color{linecolor}\hrule}
+    \vspace{0.8em}
+}
+
+\hypersetup{pdftitle={Alyton: An investigation into computationally resistant games},pdfauthor={Yipeng Lu}}
+
+\begin{document}
+
+\opening
+    {Combinatorial Optimization / Computational Game Theory}
+    {An investigation into computationally resistant games}
+    {Independent research project}
+
+
+\vspace{0.8em}
+
+\begin{abstract}
+
+Can a game be strategic for humans to play while remaining challenging for engines to find a strong move? In established games like chess, specialized engines have far surpassed human performance through efficient adversarial search, heuristic evaluation, and branch pruning. Although finite, deterministic, two-player perfect-information games with effectively computable rules can theoretically be solved, finding optimal play may be computationally impractical. This project investigates whether mathematical game design can increase the computational difficulty for engines to find even a good move while preserving intuitive, strategic human play. I present an EXPTIME upper bound for generalized Alyton and preliminary endgame search comparisons, without establishing a hardness lower bound or human advantage.
+
+\end{abstract}
+
+\section{Introduction}
+
+Chess remains unsolved, but computers do not need to solve chess to play better than any human. This raises two interesting questions: how difficult is it to identify a good move, and how far can we bend the answer to that question by changing the underlying mathematics of the game?
+
+The answer to the second question should be particularly interesting because it could potentially bring back the glory days, when board games were strictly battles between two minds rather than recreational puzzles in which superhuman engines have already surpassed us.
+
+My preferred approach to investigating this question is to start from a computationally hard problem in combinatorics and optimization, with the aim of establishing a hardness result that may provide a useful foundation for my game design.
+
+\section{Research Question}
+
+Can I design a deterministic, terminating, perfect-information game in which finding strong moves is computationally harder than in relevant predecessor games, while preserving accessibility and rewarding human thinking?
+
+I will measure success through both theoretical hardness results and empirical evidence. Research on constraint logic \cite{demaine2008constraint}, generalized Arimaa \cite{rin2024arimaa}, and adversarial Go policies \cite{wang2023adversarial} provides initial context for the investigation.
+
+\section{Mathematical Background}
+
+\subsection{Computability and Computational Complexity}
+
+It is important to note the impossibility of designing
+a computationally unsolvable game under our constraints.
+
+\begin{proposition}
+For every two-player, zero-sum, deterministic,
+perfect-information game family with uniformly computable complete finite successor lists, exactly comparable
+computable terminal utilities, and guaranteed termination, optimal play
+from each initial state is computable.
+\end{proposition}
+
+\begin{proof}
+Represent all possible legal continuations from a given
+initial state as a rooted game tree. Since every position
+has finitely many legal actions, the tree is finitely
+branching.
+
+By K\"onig's lemma, every infinite, finitely branching
+rooted tree contains an infinite path. However, guaranteed
+termination implies that no infinite legal path exists.
+Therefore, the game tree must be finite.
+
+The tree can consequently be enumerated, and backward
+induction using minimax determines its optimal value
+and an optimal move whenever one exists.
+\end{proof}
+
+This rules out uncomputable optimal-play functions
+under the stated constraints. In particular, the
+uncomputability associated with the Busy Beaver function
+cannot be directly transferred to such a game.
+
+However, computability does not establish the practicality
+of a game engine finding a strong move, much less finding
+the optimal move.
+
+For a generalized game family, one possible way to
+formalize a good move is through regret:
+
+\[
+r(s,a) = V(s)-Q(s,a),
+\]
+
+where $s$ is the current game state, $a$ is a legal
+action, $V(s)$ is the optimal value of the state, and
+$Q(s,a)$ is the value obtained by selecting action $a$
+and playing optimally thereafter. Both values are
+measured from the current player's perspective.
+
+A move is considered $\varepsilon$-optimal if
+
+\[
+r(s,a) \leq \varepsilon,
+\qquad \varepsilon \geq 0.
+\]
+
+In particular, an optimal move has zero regret.
+
+\subsection{Graph Theory and Connectivity}
+
+Having established the distinction between theoretical
+solvability and computational practicality, I now turn
+to the mathematical structures that form the foundation
+of Alyton.
+
+\begin{definition}[Graph]
+An undirected graph is an ordered pair
+\[
+G=(V,E),
+\]
+where $V$ is a set of vertices and $E$ is a set of
+unordered pairs of distinct vertices, representing
+connections between them.
+\end{definition}
+
+Two vertices $u,v\in V$ are connected if there exists
+a path between them in $G$. A connected component is
+a maximal connected subset of vertices.
+
+Connectivity can be determined efficiently through
+graph traversal algorithms, such as breadth-first
+search or depth-first search, with a time complexity of
+
+\[
+O(|V|+|E|).
+\]
+
+Rather than determining whether two vertices are
+connected, a more interesting question for game design
+is how their connectivity can be disrupted.
+
+\begin{definition}[Minimum Edge Cut]
+Given an undirected graph $G=(V,E)$ and two distinct
+connected vertices $s,t\in V$, a minimum $s$--$t$
+edge cut is a smallest subset of edges $F\subseteq E$
+whose removal disconnects $s$ from $t$.
+\end{definition}
+
+The optimization problem can be expressed as
+
+\[
+\min_{F\subseteq E}|F|
+\]
+
+subject to $s$ and $t$ being disconnected in the
+modified graph
+
+\[
+G-F=(V,E\setminus F).
+\]
+
+The ordinary minimum edge-cut problem can be solved
+in polynomial time. However, an interesting variation
+arises when the removal of a single object can
+simultaneously eliminate multiple edges.
+
+Under such conditions, the objective is no longer to
+minimize the number of individual edges removed, but
+rather the number of objects responsible for their
+removal. This leads to the Minimum Label Cut problem,
+which serves as the mathematical inspiration for
+Alyton.
+
+\subsection{Minimum Label Cut}
+
+Minimum Label Cut extends the ordinary minimum
+edge-cut problem by introducing dependencies between
+edges through a shared set of labels.
+
+\begin{definition}[Minimum Label Cut]
+Let $G=(V,E)$ be an undirected graph, let $L$ be a
+finite set of labels, and let
+
+\[
+\ell:E\rightarrow L
+\]
+
+be a labeling function assigning each edge a label.
+Multiple edges may share the same label.
+
+For a subset of labels $C\subseteq L$, define
+
+\[
+E_C=\{e\in E:\ell(e)\in C\}.
+\]
+
+Given two distinct connected vertices $s,t\in V$,
+the Minimum Label Cut problem seeks to minimize
+
+\[
+|C|
+\]
+
+subject to $s$ and $t$ being disconnected in
+
+\[
+G_C=(V,E\setminus E_C).
+\]
+\end{definition}
+
+The fundamental distinction between ordinary minimum
+edge cut and Minimum Label Cut is that removing a
+single label may simultaneously remove multiple edges,
+regardless of their locations within the graph.
+
+For example, consider two edge-disjoint paths connecting
+$s$ and $t$. An ordinary edge cut requires the removal
+of at least two edges to disconnect these vertices.
+However, if each path contains an edge sharing the
+same label, removing that single label is sufficient.
+
+Consequently, the cost of disconnecting two vertices
+depends not only on the connectivity of the graph,
+but also on the distribution of labels across its
+edges.
+
+While ordinary minimum edge cut admits polynomial-time
+algorithms, the general Minimum Label Cut problem has
+established NP-hardness and hardness-of-approximation
+results \cite{zhang2011labelcut}.
+
+This property motivates its application to mathematical
+game design. If an individual action can simultaneously
+disrupt multiple connections between strategically
+important game pieces, then the consequences of that
+action may extend beyond its immediate local effect.
+
+I investigate whether such interconnected relationships
+can create a game in which evaluating future positions
+becomes computationally challenging, despite the
+underlying rules and individual connectivity operations
+remaining relatively simple.
+
+However, incorporating the structure of an NP-hard
+problem into a game's mechanics does not automatically
+establish the computational hardness of the resulting
+game. Such a claim would require an appropriate
+mathematical reduction.
+
+\section{Mathematical Construction}
+
+\subsection{The Supply Graph}
+
+To incorporate graph connectivity into a chess-like
+game, I introduce the concept of a supply network.
+Rather than treating pieces as independently functioning
+entities, I make their ability to attack dependent on
+their connectivity to other pieces.
+
+\begin{definition}[Supply Graph]
+For a board position $b$ and a player of colour $c$,
+define
+
+\[
+G_c(b)=(V_c(b),E_c(b)),
+\]
+
+where $V_c(b)$ is the set of friendly pieces on the board.
+
+An undirected edge exists between two friendly pieces
+$u,v\in V_c(b)$ if either piece geometrically defends
+the square occupied by the other.
+
+The existence of an edge is independent of the current
+supply status of either piece.
+\end{definition}
+
+Let $k_c$ denote the vertex corresponding to the king
+of colour $c$. The set of supplied pieces is then
+
+\[
+S_c(b)=
+\{v\in V_c(b): k_c\leadsto v\text{ in }G_c(b)\},
+\]
+
+where $k_c\leadsto v$ denotes the existence of a
+path connecting the king to vertex $v$.
+
+Under the initial Supply Chess rules, a piece may
+capture or give check only when supplied. Disconnected
+pieces may still move to unoccupied squares, allowing
+them to potentially reconnect to the supply network.
+
+Both players' supply graphs are recomputed after every
+move. Consequently, a single move can alter the supply
+status of multiple pieces without directly moving
+or capturing those pieces.
+
+This creates a dynamic dependency between the
+strategic value of a piece and its relationship with
+the rest of its army.
+
+\subsection{Correspondence to Minimum Label Cut}
+
+Consider a fixed board position in which the locations
+of all existing pieces remain unchanged. Suppose that
+hypothetical enemy blockers may be placed on initially
+unoccupied squares.
+
+The objective is to determine the minimum number of
+squares that must be occupied by blockers to disconnect
+a specified friendly piece from its king.
+
+\begin{proposition}[Static Blocking Correspondence]
+The minimum-blocking-square problem described above
+can be represented as a Minimum Label Cut problem
+with protected edges.
+\end{proposition}
+
+\begin{proof}
+Construct an auxiliary graph in which every friendly
+piece corresponds to a vertex.
+
+For each geometric defense relationship between two
+friendly pieces, introduce a separate path connecting
+their corresponding vertices.
+
+For a sliding defense relationship, assign one edge
+of this path to every intervening unoccupied board
+square. Label each edge with its corresponding square.
+
+If a defense relationship cannot be interrupted by
+placing a blocker on an intervening square, represent
+it using a protected edge that cannot be removed.
+
+Every intermediate vertex introduced along a path
+is private to that path. If multiple geometric defense
+relationships connect the same two pieces, preserve
+each relationship separately.
+
+Occupying a board square with a blocker removes every
+auxiliary edge carrying the label of that square.
+
+A geometric defense relationship therefore survives
+if and only if its corresponding auxiliary path
+remains intact.
+
+Consequently, connectivity between the original
+friendly pieces is preserved exactly under the
+correspondence between occupied blocking squares
+and removed labels.
+
+Minimizing the number of occupied blocking squares
+is thus equivalent to minimizing the number of
+removed labels that disconnect the king from the
+specified target piece.
+\end{proof}
+
+This correspondence provides the mathematical
+foundation for the supply mechanic. A single move
+occupying a strategically important square can
+potentially interrupt multiple defense relationships,
+analogous to removing a shared label in a labelled
+graph.
+
+\subsection{Limitations of the Correspondence}
+
+Although the general Minimum Label Cut problem is
+NP-hard, the preceding construction does not establish
+that the chess-realizable blocking problem is NP-hard.
+
+The correspondence maps the restricted chess blocking
+problem to Minimum Label Cut, rather than reducing
+arbitrary Minimum Label Cut instances to legal chess
+positions.
+
+Moreover, the construction assumes fixed piece
+locations and hypothetical blockers. Actual gameplay
+is considerably different: players move alternately,
+pieces may be captured, and disrupted connections
+may be repaired.
+
+The static correspondence therefore provides a
+mathematical justification for the design, rather
+than a proof of computational hardness for the game
+as a whole.
+
+\subsection{Geometric Limitations of the Construction}
+
+A significant limitation of the proposed correspondence
+arises from the geometric constraints of the chessboard.
+
+In the general Minimum Label Cut problem, a single label
+may be assigned to an arbitrarily large number of edges.
+However, a single unoccupied square on a chessboard can
+interrupt sliding defense relationships along only four
+distinct line orientations: horizontal, vertical, and
+the two diagonal orientations.
+
+This restricts the number of independent defense
+channels that can be disrupted by a single blocker.
+
+\begin{proposition}[Geometric Bound]
+Consider a fixed supply graph in which nonblockable
+connections have been contracted and identical
+geometric channels have been consolidated.
+
+Let $\lambda$ denote the minimum number of blockable
+defense channels whose removal disconnects a specified
+piece from its supply source. Let $\beta$ denote the
+minimum number of blocking squares required to achieve
+the same disconnection.
+
+Assuming a finite cut exists,
+
+\[
+\boxed{
+\left\lceil\frac{\lambda}{4}\right\rceil
+\leq \beta \leq \lambda
+}
+\]
+\end{proposition}
+
+\begin{proof}
+A single blocking square can interrupt at most one
+channel along each of the four line orientations.
+
+Therefore, $\beta$ blocking squares can interrupt
+at most $4\beta$ distinct channels.
+
+Since at least $\lambda$ channels must be removed
+to disconnect the target,
+
+\[
+4\beta \geq \lambda.
+\]
+
+As $\beta$ is an integer, it follows that
+
+\[
+\beta \geq
+\left\lceil\frac{\lambda}{4}\right\rceil.
+\]
+
+Conversely, consider a minimum channel cut containing
+$\lambda$ blockable channels. Selecting one intervening
+square from each channel is sufficient to disconnect
+the target.
+
+This requires at most $\lambda$ distinct blocking
+squares, establishing
+
+\[
+\beta\leq\lambda.
+\]
+
+Combining the two inequalities yields
+
+\[
+\left\lceil\frac{\lambda}{4}\right\rceil
+\leq\beta\leq\lambda.
+\]
+\end{proof}
+
+Since the ordinary minimum channel cut can be computed
+in polynomial time, selecting a blocking square from
+each channel of this cut gives a factor-four
+approximation for the restricted static blocking
+problem.
+
+This result, developed during Astra's independent
+investigation, exposes a limitation of the original
+mathematical construction. The chessboard cannot
+directly represent the unrestricted multiplicity
+of labels present in the general Minimum Label Cut
+problem.
+
+However, the existence of a polynomial-time
+approximation for the static problem does not
+establish that the exact problem is computationally
+easy, nor does it classify the complexity of
+adversarial play.
+
+This limitation motivates a shift in the design
+from static connectivity disruption toward dynamic
+connectivity, reversible transitions, and interactions
+between the supply networks of both players.
+
+\section{Mathematical Design and Evolution of Alyton}
+
+Let us optimistically consider the possibility that, under an appropriate construction of the game, the hardness of the Minimum Label Cut problem can be transferred to a generalized variant of chess. Although establishing this correspondence would provide a promising mathematical foundation, it does not necessarily imply that the resulting game would be computationally difficult in practice.
+
+In developing a playable prototype of Alyton, I introduced several mechanics with two objectives in mind: to diversify the branching structure and introduce more complex dependencies between pieces, and to create intuitive strategies that humans can understand and exploit. The latter is particularly important, as I want Alyton to be an enjoyable game independent of its mathematical significance. A playable and strategically meaningful game would also provide a more useful environment for empirical investigation.
+
+Following the introduction of these mechanics, I commissioned Astra to investigate their mathematical implications and how they interact with the existing graph-theoretic model of Alyton.
+
+\subsection{Termination and Game Length}
+
+\begin{definition}[Position equivalence]
+A repetition-relevant configuration of Alyton is represented by
+\[
+x=(B,g,F,c,R),
+\]
+where $B$ denotes the arrangement of ordinary pieces, $g$ denotes the position of the Golden Knight, $F$ denotes the supply reserve configuration, $c$ denotes the side to move, and $R$ denotes the remaining castling rights.
+
+Two configurations are equivalent if and only if all corresponding components are identical.
+\end{definition}
+
+A game is automatically declared a draw upon the third occurrence of an equivalent configuration, provided that checkmate or stalemate has not already determined the outcome.
+
+\begin{proposition}
+Every game of Alyton played on a fixed finite board terminates after finitely many moves under the threefold repetition rule.
+\end{proposition}
+
+\begin{proof}
+Let $\mathcal{S}$ denote the finite set of all possible repetition-relevant configurations.
+
+Assume that a game continues without termination. Each configuration can occur at most twice, since a third occurrence would terminate the game.
+
+Consequently, a nonterminal game can visit at most $2|\mathcal{S}|$ configurations, counting repeated visits. By the pigeonhole principle, any subsequent configuration must constitute at least a third occurrence of some configuration.
+
+Therefore, every game terminates within at most $2|\mathcal{S}|$ plies from its initial configuration.
+\end{proof}
+
+One of my original design constraints was that every game must terminate. Earlier prototypes enforced this through a fixed limit of 160 plies. However, imposing a constant move limit restricts the theoretical investigation by placing a constant bound on search depth, while potentially terminating strategically interesting games prematurely.
+
+I therefore replaced the fixed move limit with threefold repetition. This preserves termination without imposing a constant bound independent of the board size.
+
+For practical human play, optional time controls are implemented independently of these mathematical termination conditions. Although relatively short games remain a design objective, the rules themselves do not guarantee a particular playing duration.
+
+\subsection{The Golden Knight}
+
+\begin{definition}[Golden Knight]
+The Golden Knight is a neutral, uncapturable piece occupying a square $g$ on the board. Either player may relocate it to an unoccupied square within its knight-move neighbourhood $N(g)$, consuming their entire turn.
+
+The Golden Knight cannot capture or deliver check.
+\end{definition}
+
+Let $G_c=(V_c,E_c)$ denote the supply graph of colour $c$, and let $k_c$ denote its king.
+
+We extend the original single-root supply model by defining the set of supply roots as
+\[
+R_c(B,g)=\{k_c\}\cup\{v\in V_c(B):\operatorname{pos}_B(v)\in N(g)\},
+\]
+
+where $\operatorname{pos}_B(v)$ is the square occupied by piece $v$. The set of truly supplied pieces is then given by
+\[
+C_c(B,g)=\bigcup_{v\in R_c(B,g)}\operatorname{Comp}_{G_c(B,g)}(v),
+\]
+where $\operatorname{Comp}_{G_c(B,g)}(v)$ denotes the connected component containing $v$ in the supply graph, whose edges can depend on the Golden Knight as a blocker.
+
+A piece within the knight-move neighbourhood of the Golden Knight therefore becomes supplied, together with every piece belonging to its connected component.
+
+Perhaps the most distinctive mechanic introduced in Alyton is the Golden Knight. My motivation was partly to address endgame configurations in which ordinary pieces could become permanently isolated from their king, limiting their ability to deliver checkmate. Introducing an alternative source of supply creates opportunities to recover otherwise inactive pieces and reconstruct offensive networks.
+
+More importantly, the Golden Knight introduces a shared strategic resource. Both supply networks depend on the same variable $g$, despite remaining separate graphs.
+
+As a simplified illustration, consider the connectivity differential
+\[
+D_B(g)=|C_W(B,g)|-|C_B(B,g)|.
+\]
+
+A player attempting to maximize the connectivity of their own army must simultaneously consider the connectivity granted to the opposing army. Furthermore, the opponent may relocate the Golden Knight on their subsequent turn.
+
+The significance of this mechanic therefore lies not in the computational cost of evaluating a single supply graph, but in the adversarial optimization of future supply configurations.
+
+I anticipate that this will introduce strategically significant quiet moves whose usefulness may be difficult to identify through immediate material evaluation alone.
+
+\subsection{Reversible Pawn Movement}
+
+\begin{definition}[Reversible pawn]
+A pawn retains its conventional forward movement and capture geometry, but may additionally retreat one square into an unoccupied square directly behind it.
+
+Backward captures are prohibited. A pawn reaching its opponent's final rank is automatically promoted to a queen.
+\end{definition}
+
+Consider a fixed set $P_c$ of surviving, unpromoted pawns belonging to colour $c$. Let $a(p)$ denote the forward advancement of pawn $p$ from its initial rank.
+
+Define the pawn advancement potential
+\[
+\Phi_c=\sum_{p\in P_c}a(p).
+\]
+
+In conventional chess, every quiet pawn move strictly increases this potential, while other quiet moves leave it unchanged. Consequently,
+\[
+\Delta\Phi_c\geq 0.
+\]
+
+Under the reversible pawn rules of Alyton, a backward pawn move instead satisfies
+\[
+\Delta\Phi_c=-1.
+\]
+
+Thus, pawn advancement is no longer a monotone potential function along quiet continuations preserving the set of pawns.
+
+In conventional chess, advancing a pawn is an irreversible commitment, and consequently pawn structures become increasingly permanent throughout the game. In Alyton, however, pawns also serve as components of a supply network, and their ability to retreat allows players to reconstruct previously disrupted connections.
+
+Rather than treating pawn advancement primarily as territorial progress, players must also consider the usefulness of pawns in maintaining, repairing, and reorganizing their supply networks.
+
+Computationally, this removes a monotone structure associated with conventional pawn advancement and permits additional reversible transitions in the game graph.
+
+Whether this increases practical search difficulty remains uncertain, particularly because repeated configurations may also benefit transposition-based search methods.
+
+\subsection{The General}
+
+\begin{definition}[General]
+The General is a piece possessing the ordinary movement and capture geometry of a knight.
+
+When geometrically attacked by an active opposing piece, the General may exchange positions with the Golden Knight, irrespective of their separation or the General's own supply status, provided that the resulting position does not leave its king in check.
+\end{definition}
+
+Let $q$ and $g$ denote the positions of the General and the Golden Knight, respectively.
+
+The conditional exchange is represented by the transition
+\[
+(q,g)\longmapsto(g,q).
+\]
+
+Unlike an ordinary Golden Knight move, this transition does not require
+\[
+q\in N(g).
+\]
+
+The Golden Knight may therefore be relocated between regions of the board that cannot be connected through a single conventional knight displacement.
+
+This mechanic was introduced to create a nonlocal interaction between otherwise spatially separated regions of the board. Attacking a General may inadvertently give the opponent an opportunity to relocate the Golden Knight and substantially alter the supply networks of both armies.
+
+Let $\mathcal{A}_0(x)$ denote the set of legal actions in configuration $x$ with General exchanges excluded, and let $\mathcal{A}_G(x)$ denote the set of legal conditional General exchanges.
+
+The complete legal action set is then
+\[
+\mathcal{A}(x)=
+\mathcal{A}_0(x)\cup\mathcal{A}_G(x).
+\]
+
+An attacking move can consequently introduce an additional class of legal responses for the opponent.
+
+My intention is to challenge the reliability of conventional tactical intuition based exclusively on local threats. An apparently advantageous attacking move may introduce defensive or offensive opportunities for the opponent elsewhere on the board.
+
+Whether these conditional transitions significantly increase the difficulty of identifying strong moves remains a subject for empirical investigation.
+
+\subsection{Supply Fatigue}
+
+\begin{definition}[Supply fatigue]
+When a piece loses its true supply connection, it temporarily retains its ability to capture and deliver check until the conclusion of its next turn, unless its true supply is restored.
+
+Reserve supply does not independently establish a new supply root or activate other disconnected pieces.
+\end{definition}
+
+Let
+\[
+C_t(p)\in\{0,1\}
+\]
+indicate whether piece $p$ is truly supplied at time $t$, and let
+\[
+F_t(p)\in\{0,1\}
+\]
+indicate whether it possesses reserve supply.
+
+Its activity is given by
+\[
+A_t(p)=C_t(p)\lor F_t(p).
+\]
+
+Let $I_t(p)=1$ if the action from time $t$ to $t+1$ was taken by the opponent of the owner of piece $p$, and let $I_t(p)=0$ otherwise.
+
+For a surviving physical piece, the reserve update is
+\[
+F_{t+1}(p)=
+\neg C_{t+1}(p)\land
+\left(C_t(p)\lor
+\left(I_t(p)\land F_t(p)\right)\right).
+\]
+
+Capture eligibility is determined using the activity state before an action, whereas checks and king safety are evaluated using the resulting activity state.
+
+For $n$ surviving ordinary pieces, the number of possible binary reserve assignments is bounded above by
+\[
+|\mathcal{F}|\leq 2^n,
+\]
+although not every assignment is necessarily reachable.
+
+This mechanic introduces a temporal dependency into the supply network. Disconnecting an opposing piece does not necessarily neutralize its immediate tactical influence, and players must consider both the present connectivity of a position and the consequences of recently disrupted connections.
+
+Consequently, two visually identical board configurations may possess different legal continuations depending on their supply reserves.
+
+I find this particularly interesting because it introduces strategically meaningful information beyond the spatial arrangement of the pieces without violating the perfect-information constraint.
+
+The additional reserve information remains publicly available and can be incorporated into the state representation used by an engine.
+
+\subsection{The Queen and Relative Piece Values}
+
+\begin{definition}[Restricted queen]
+The queen may move at most three squares orthogonally or two squares diagonally, subject to ordinary obstruction and capture conditions.
+
+Writing $(\Delta x,\Delta y)$ for its displacement, its geometric movement satisfies either
+\[
+\begin{aligned}
+&\Delta x\Delta y=0,\\
+&1\leq |\Delta x|+|\Delta y|\leq 3,
+\end{aligned}
+\]
+or
+\[
+1\leq|\Delta x|=|\Delta y|\leq 2.
+\]
+\end{definition}
+
+This decision was motivated primarily by game balance, but also by the possibility of distributing strategic importance more evenly across the pieces.
+
+In conventional chess, the queen possesses substantially greater mobility and material value than any other non-royal piece. In Alyton, I would prefer the usefulness of a piece to depend more heavily on its contribution to the supply network and less exclusively on its individual offensive capabilities.
+
+Consider a simplified additive evaluation function of the form
+\[
+E(x)=\sum_{p\in P}w_p m_p(x)+H(x),
+\]
+where $P$ is the set of non-royal piece types, $w_p$ denotes the assigned material value of piece type $p$, $m_p(x)$ denotes the corresponding material differential between the two armies, and $H(x)$ accounts for additional positional and connectivity considerations.
+
+My preliminary speculation is that most non-pawn, non-royal pieces may possess relative material values between three and five, with pawns potentially approaching a value of two due to their additional backward movement, structural importance, and promotion potential.
+
+These values are provisional estimates rather than experimentally established measurements.
+
+If strategic value is distributed more evenly across the army, I hypothesize that engines may need to examine a wider variety of candidate moves rather than relying as heavily on conventional material-based move ordering and evaluation.
+
+\begin{conjecture}[Distributed strategic importance]
+Under a fixed computational budget, distributing strategic importance across multiple pieces and their supply dependencies may reduce the reliability of material-dominated heuristic move ordering and evaluation.
+\end{conjecture}
+
+I do not claim that restricting the queen directly reduces the effectiveness of alpha--beta pruning. Establishing such a relationship would require controlled experiments measuring search efficiency, move quality, and the accuracy of candidate move ordering.
+
+\subsection{Board Geometry}
+
+\begin{definition}[Playing field]
+The current prototype of Alyton is played on the square lattice
+\[
+\mathcal{B}=\{1,\ldots,9\}^2.
+\]
+
+The Golden Knight initially occupies the unique central square
+\[
+g_0=(5,5).
+\]
+
+Each army initially consists of nine pawns and nine back-rank pieces, arranged symmetrically across the horizontal midline of the board.
+\end{definition}
+
+To accommodate the Golden Knight and the General, I expanded the conventional $8\times8$ chessboard to a $9\times9$ board.
+
+More generally, an odd square board of dimension $2k+1$ possesses the unique central square
+\[
+(k+1,k+1),
+\]
+providing a natural initial position for a shared neutral piece.
+
+Although enlarging the board naturally increases the potential state space, I do not consider board expansion alone a satisfactory source of computational resistance. The primary interest of Alyton lies in the dependencies between pieces, rather than simply increasing their number or the size of the playing field.
+
+Conventional castling is retained with adjustments for the expanded board, while en passant is omitted to simplify the ruleset.
+
+\subsection{Illustration of Supply Disruption}
+
+Figure~\ref{fig:supply-disruption} illustrates a locally legal configuration from Astra's investigation in which a single action intersects two supply channels. The black knight moves quietly from f5 to d4, interrupting the rook-to-pawn channels b4--f4 and d2--d6. Five white pawns lose their true supply simultaneously, but retain temporary reserve supply. White has ten legal responses that immediately restore supply to the unmoved d6 pawn \cite{astra2026pilot}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{research/figures/supply-disruption.png}
+\caption{One legal blocking move interrupts two independent defense channels. Green denotes supplied links, amber denotes links within the disconnected pawn component with temporary reserve, and dashed red denotes the interrupted channels. The Golden Knight is marked Au. Crossing lines are not graph vertices. Diagram redrawn from Astra's constructed position.}
+\label{fig:supply-disruption}
+\end{figure}
+
+The example demonstrates the overlapping-label mechanism in actual play, but also illustrates why static network disruption does not automatically determine the resulting strategic outcome.
+
+\subsection{Combined Mathematical Structure}
+
+The preceding mechanics collectively transform the original single-root supply model into a reversible, history-dependent and adversarially coupled system.
+
+We represent a board configuration by
+\[
+x=(B,g,F,c,R).
+\]
+
+To account for automatic threefold repetition, we additionally introduce an occurrence function
+\[
+\rho:\mathcal{S}\longrightarrow\{0,1,2\},
+\]
+recording the number of previous occurrences of each configuration before repetition termination.
+
+The complete nonterminal game state may therefore be represented by
+\[
+s=(x,\rho).
+\]
+
+For each legal action $a\in\mathcal{A}(s)$, the transition function
+\[
+T(s,a)
+\]
+determines the resulting state or terminal outcome.
+
+For a given search depth $d$, consider the family of reachable supply configurations
+\[
+\mathcal{R}_d(s)=
+\left\{
+\bigl(G_W(s'),G_B(s'),F(s')\bigr)
+\;\middle|\;
+s'\text{ is reachable from }s
+\text{ within }d\text{ plies}
+\right\}.
+\]
+
+This family illustrates the variety of potential network configurations arising from the interaction of ordinary movement, shared supply manipulation, conditional exchanges, and temporary supply reserves.
+
+However, the cardinality of $\mathcal{R}_d(s)$ alone does not establish computational hardness. It does not distinguish favourable continuations from unfavourable ones, nor does it account for which player controls the decisions leading to each configuration.
+
+My central hypothesis is that the interaction of these mechanics introduces strategically meaningful dependencies that are comparatively difficult for computational search methods to evaluate, while remaining sufficiently intuitive for human players to reason about.
+
+The following computational investigation examines whether this hypothesis is supported by empirical evidence.
+
+\section{Computational Complexity of Alyton}
+
+Having established the mathematical structure of Alyton, I wanted to investigate whether these mechanics could provide any meaningful theoretical guarantees concerning its computational difficulty.
+
+I asked Astra to investigate the complexity of generalized Alyton, particularly whether removing the original fixed move limit would allow the game to admit a stronger complexity classification.
+
+\subsection{Generalization of Alyton}
+
+\begin{definition}[Generalized Alyton]
+Let $n\geq9$ be odd. Generalized Alyton is defined on the board
+\[
+\mathcal{B}_n=\{1,\ldots,n\}^2,
+\]
+preserving the movement, supply, fatigue, promotion, and repetition rules of version 0.5.
+
+The movement of rooks and bishops extends naturally with the dimensions of the board, while restricted movement geometries remain unchanged.
+
+An input consists of an explicitly represented, locally valid configuration, together with the side to move, reserve supply information, castling rights, and an optional legal game history.
+\end{definition}
+
+I consider this generalization because assigning a complexity classification to a single fixed $9\times9$ board would not meaningfully address the asymptotic questions motivating this investigation.
+
+\begin{definition}[Forced-win decision problem]
+Let $\mathsf{AWIN}$ denote the decision problem of determining whether a designated player possesses a strategy that guarantees checkmate against every legal opposing strategy from a given generalized Alyton configuration and history.
+
+Stalemate and threefold repetition are considered draws. External time controls, resignations, and draw agreements are excluded.
+\end{definition}
+
+\subsection{Complexity of Supply Evaluation}
+
+For a fixed supply graph
+\[
+G_c=(V_c,E_c),
+\]
+determining which pieces belong to connected components containing a supply root can be performed using standard graph traversal in
+\[
+O(|V_c|+|E_c|)
+\]
+time after constructing the graph.
+
+This is an important distinction in my investigation. The computational difficulty I am attempting to introduce does not arise from determining whether a piece is connected to its king.
+
+Instead, I am interested in the difficulty of identifying optimal interventions within a dynamically changing network that is simultaneously manipulated by an opponent.
+
+The former is a relatively inexpensive connectivity problem, while the latter requires considering future configurations under alternating strategic decisions.
+
+\subsection{Configuration-Space Complexity}
+
+Let
+\[
+m=n^2
+\]
+denote the number of squares on the generalized board.
+
+Each ordinary square can be conservatively represented by one of the following possibilities:
+
+\begin{itemize}
+    \item An unoccupied square;
+    \item One of seven ordinary piece types;
+    \item One of two colours;
+    \item One of two reserve supply states.
+\end{itemize}
+
+Consequently, each ordinary square admits at most
+\[
+1+7\cdot2\cdot2=29
+\]
+possible encodings.
+
+Accounting for the location of the Golden Knight, the side to move, and four binary castling rights, the number of repetition-relevant configurations satisfies
+\[
+|\mathcal{S}_n|
+\leq 2\cdot2^4\cdot m\cdot29^{m-1}.
+\]
+
+Therefore,
+\[
+\boxed{
+|\mathcal{S}_n|\leq32m\,29^{m-1}
+}
+\]
+and
+\[
+|\mathcal{S}_n|=2^{O(n^2)}.
+\]
+
+Although this bound substantially overcounts the number of valid configurations, it establishes a singly exponential upper bound on the configuration space.
+
+Since legal action generation and supply evaluation can be performed in polynomial time with respect to the explicitly represented board size, the graph of configurations and legal transitions, temporarily disregarding repetition history, can also be constructed in singly exponential time.
+
+\subsection{The Effect of Removing the Move Limit}
+
+Earlier implementations of Alyton imposed a constant move limit of 160 plies.
+
+Let $b(m)$ denote a polynomial upper bound on the number of legal actions available from a configuration of size $m$, and let $H$ denote the maximum permitted number of plies.
+
+An exhaustive search examines at most
+\[
+\sum_{i=0}^{H}b(m)^i
+\]
+nodes.
+
+If $H$ is constant, then
+\[
+O(b(m)^H)
+\]
+is polynomial in the input size.
+
+This was one of my primary motivations for removing the fixed move limit. Maintaining a constant horizon would place the corresponding generalized decision problem in polynomial time under the stated assumptions.
+
+A polynomially growing horizon would instead permit a polynomial-space depth-first search, giving a PSPACE upper bound.
+
+Replacing the move limit with threefold repetition introduces a different difficulty. The availability of a winning strategy may now depend on previously visited configurations.
+
+A direct representation of all possible repetition histories could permit as many as
+\[
+3^{|\mathcal{S}_n|}
+\]
+different occurrence assignments.
+
+Consequently, the singly exponential bound on individual configurations does not immediately establish a singly exponential bound on the complete history-dependent state space.
+
+\subsection{An EXPTIME Upper Bound}
+
+During the computational investigation, Astra developed an alternative construction for determining whether a forced win exists without explicitly enumerating every possible repetition history \cite{astra2026pilot}.
+
+\begin{theorem}
+The explicit-board forced-win decision problem for generalized Alyton satisfies
+\[
+\mathsf{AWIN}\in\mathsf{EXPTIME}.
+\]
+
+More specifically, if $L$ denotes the total input length, including any supplied explicit history, the problem can be decided in deterministic time
+\[
+2^{O(n^2)}\operatorname{poly}(L).
+\]
+\end{theorem}
+
+\begin{proof}
+Resolve terminal initial configurations first.
+
+Let $\mathcal{G}=(V,E)$ denote the directed graph of repetition-relevant configurations and legal transitions, temporarily disregarding future repetition termination.
+
+Let $H_2\subseteq V$ denote the set of configurations that have already occurred twice in the supplied history.
+
+Redirect future entries into configurations belonging to $H_2$ to a terminal draw. If the initial configuration belongs to $H_2$, permit its initial departure through a separate copy of the root.
+
+Temporarily assign a draw to infinite play.
+
+Let $W_0$ denote the set of terminal configurations in which the designated player has delivered checkmate.
+
+Partition the remaining vertices according to whether the attacking or defending player is to move.
+
+For a set of winning vertices $W$, define
+\[
+\operatorname{Pre}_{\exists}(W)
+=
+\{v\in V_{\mathrm{att}}:
+\exists u\in W,\ (v,u)\in E\},
+\]
+and
+\[
+\operatorname{Pre}_{\forall}(W)
+=
+\{v\in V_{\mathrm{def}}:
+\varnothing\neq N^+(v)\subseteq W\},
+\]
+where $N^+(v)$ denotes the successor set of $v$.
+
+Hold terminal vertices fixed and construct
+\[
+W_{j+1}
+=
+W_j
+\cup\operatorname{Pre}_{\exists}(W_j)
+\cup\operatorname{Pre}_{\forall}(W_j).
+\]
+
+Since the configuration graph is finite, this increasing sequence eventually stabilizes at a fixed point $W^*$.
+
+For each vertex $v\in W^*$, define its entrance rank by
+\[
+r(v)=\min\{j:v\in W_j\}.
+\]
+
+At an attacking vertex of positive rank, the attacking player can select a successor of strictly smaller rank.
+
+At a defending vertex of positive rank, every legal successor has strictly smaller rank.
+
+Consequently, the attacking player possesses a strategy that reaches a winning terminal configuration along a sequence of strictly decreasing ranks.
+
+No ordinary configuration can be revisited along this continuation. Configurations that previously occurred twice have already been excluded, while configurations that previously occurred at most once cannot reach a third occurrence.
+
+Restoring threefold repetition therefore does not invalidate the winning strategy.
+
+Conversely, outside $W^*$, the defending player can avoid entering the winning region or reach a non-winning terminal configuration. Restoring threefold repetition can only terminate such avoidance with an additional non-winning outcome.
+
+Hence the fixed-point construction decides the original forced-win problem.
+
+The configuration graph contains at most
+\[
+2^{O(n^2)}
+\]
+vertices, with polynomially many possible transitions per vertex.
+
+The fixed-point computation requires polynomial time in the size of this graph.
+
+Verification of an explicitly supplied history requires polynomial time in $L$.
+
+Thus the total deterministic running time is
+\[
+2^{O(n^2)}\operatorname{poly}(L),
+\]
+establishing
+\[
+\mathsf{AWIN}\in\mathsf{EXPTIME}.
+\]
+\end{proof}
+
+I find this result particularly interesting because the inclusion of threefold repetition initially appeared to require a substantially larger history-dependent representation.
+
+The construction instead exploits the fact that a winning strategy in the reachability attractor can be chosen to avoid revisiting ordinary configurations.
+
+However, this establishes an upper bound rather than a hardness result.
+
+In particular,
+\[
+\mathsf{AWIN}\in\mathsf{EXPTIME}
+\]
+does not imply that generalized Alyton is EXPTIME-hard or EXPTIME-complete.
+
+\subsection{The Missing Hardness Reduction}
+
+My original intention was to transfer the hardness of an established combinatorial optimization problem into the structure of a playable game.
+
+Although the Minimum Label Cut correspondence provides a mathematical foundation for the supply mechanic, I have not established a polynomial-time reduction from the Minimum Label Cut decision problem to the forced-win decision problem of generalized Alyton.
+
+Such a reduction would need to preserve the answer to the original problem while accounting for geometric limitations, alternating turns, quiet movement, reserve supply, reconnections, and unintended legal strategies.
+
+I therefore cannot presently establish NP-hardness, PSPACE-hardness, or EXPTIME-hardness for $\mathsf{AWIN}$.
+
+This remains one of the principal theoretical questions of the investigation.
+
+
+\section{Computational Investigation}
+
+The theoretical investigation alone does not answer my original question.
+
+Even if two games possess the same asymptotic complexity classification, this does not necessarily imply that practical engines require comparable amounts of computation to identify strong moves.
+
+I therefore commissioned Astra to conduct a preliminary computational investigation comparing Alyton with conventional chess and selected Arimaa configurations \cite{astra2026pilot}. The code and numerical records are archived in the repository; I have not independently rerun the full pilot.
+
+My intention was to develop a more quantifiable interpretation of what it means for one game to be computationally harder than another.
+
+\subsection{Experimental Controls}
+
+The primary comparison considers three games:
+
+\begin{enumerate}
+    \item Conventional $8\times8$ chess;
+    \item A $9\times9$ chess control using conventional movement;
+    \item Golden Knight Alyton v0.5.
+\end{enumerate}
+
+I included the enlarged chess control to partially distinguish the computational effects of Alyton's mechanics from the effects of increasing the dimensions of the board.
+
+The experimental search architecture uses iterative deepening and alpha--beta pruning.
+
+Both fixed node budgets and fixed elapsed-time budgets are considered. The former measures search visits, while the latter additionally accounts for the computational cost of move generation, evaluation, and implementation.
+
+\subsection{Exact Decision Labels}
+
+Rather than exclusively relying on heuristic engine evaluations, the investigation uses exactly solved endgame configurations.
+
+Each game contributes 192 winning positions, consisting of 48 positions sampled with replacement at each of the shortest forced-mate distances
+\[
+d\in\{3,5,7,9\}\text{ plies}.
+\]
+
+The configurations contain a king and rook against an opposing king, with the additional Golden Knight present in Alyton.
+
+Retrograde analysis determines the outcome and shortest forced-mate distance associated with legal first moves.
+
+\begin{definition}[Win-preserving action]
+An action $a$ in a winning position $s$ is win-preserving if the resulting position remains a forced win under optimal play.
+
+Define
+\[
+W(s,a)=
+\begin{cases}
+1,&\text{if }a\text{ preserves a forced win},\\
+0,&\text{otherwise}.
+\end{cases}
+\]
+\end{definition}
+
+\begin{definition}[Distance-optimal action]
+An action is distance-optimal if it preserves a forced win while attaining the shortest possible forced-mate distance under optimal defence.
+
+Define
+\[
+F(s,a)=
+\begin{cases}
+1,&\text{if }a\text{ is distance-optimal},\\
+0,&\text{otherwise}.
+\end{cases}
+\]
+\end{definition}
+
+I distinguish these measures because failing to identify the quickest winning move is substantially different from failing to preserve a winning position altogether.
+
+\subsection{Quantifying Practical Difficulty}
+
+Let $S_G$ denote a position cohort belonging to game $G$, and let $a_B(s)$ denote the action selected by an engine under computational budget $B$.
+
+Define the win-preservation accuracy by
+\[
+\widehat{A}^{W}_G(B)
+=
+\frac{1}{|S_G|}
+\sum_{s\in S_G}W(s,a_B(s)).
+\]
+
+Similarly, define the distance-optimal accuracy by
+\[
+\widehat{A}^{F}_G(B)
+=
+\frac{1}{|S_G|}
+\sum_{s\in S_G}F(s,a_B(s)).
+\]
+
+For a fixed experimental budget grid $\mathcal{B}$, define
+\[
+\widehat{C}_{80}(G)
+=
+\min\left\{
+B\in\mathcal{B}:
+\widehat{A}^{F}_G(B)\geq0.8
+\right\}.
+\]
+
+If the threshold is not reached within the tested budgets, it is recorded as unreached rather than extrapolated.
+
+I consider this measure more informative than simply comparing the total sizes of the respective game trees.
+
+It attempts to measure the computational expenditure required to attain a particular level of decision accuracy.
+
+However, it remains dependent on the selected engine, the position distribution, and the experimental budget. It should not be regarded as an intrinsic complexity constant of a game.
+
+\subsection{Search Breadth}
+
+Let $\mathcal{A}(s)$ denote the set of legal actions available from position $s$.
+
+The immediate branching factor is
+\[
+b(s)=|\mathcal{A}(s)|.
+\]
+
+To examine the number of legal continuations, define
+\[
+P_0(s)=1
+\]
+and
+\[
+P_d(s)=
+\sum_{a\in\mathcal{A}(s)}
+P_{d-1}(T(s,a))
+\]
+for nonterminal configurations and $d>0$.
+
+For terminal configurations, $P_d(s)=0$ whenever $d>0$.
+
+This measures the number of legal action sequences rather than the number of distinct reachable configurations.
+
+To additionally examine the behaviour of a pruned search tree, let $N_d$ denote the number of recursive visits in a completed depth-$d$ search.
+
+Define the effective branching factor $b_{\mathrm{eff}}$ as the nonnegative solution of
+\[
+N_d=\sum_{i=0}^{d}b_{\mathrm{eff}}^i.
+\]
+
+This allows me to investigate whether the additional mechanics increase not only the number of legal continuations, but also the number examined by the particular search architecture.
+
+\subsection{Mechanism Ablation}
+
+I also wanted to distinguish which mechanics were responsible for the observed differences.
+
+The investigation therefore includes paired interventions in which selected mechanics are enabled or disabled while retaining the same initial configuration wherever possible.
+
+The principal interventions concern Golden Knight movement, Golden Knight supply, reversible pawns, supply fatigue, and General exchanges.
+
+An additional factorial experiment varies Golden Knight supply and supply fatigue independently, allowing their combined effect to be examined.
+
+
+\section{Preliminary Computational Findings}
+
+\subsection{Opening Enumeration}
+
+The opening enumeration produced the following results:
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Game & 1 ply & 2 plies & 3 plies\\
+\midrule
+Classical chess & 20 & 400 & 8,902\\
+$9\times9$ chess & 22 & 484 & 11,965\\
+Alyton & 32 & 988 & 32,027\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+At three plies, Alyton produces approximately
+\[
+\frac{32,027}{8,902}\approx3.60
+\]
+times as many legal action sequences as conventional chess.
+
+Relative to the enlarged chess control, the corresponding ratio is
+\[
+\frac{32,027}{11,965}\approx2.68.
+\]
+
+Although I originally considered branching factor to be a principal measure of computational difficulty, I no longer believe that opening enumeration alone provides sufficient evidence.
+
+An engine does not necessarily need to examine every available continuation, and additional actions may be easily eliminated by effective evaluation and move ordering.
+
+\subsection{Forced-Win Decision Accuracy}
+
+The primary endgame investigation produced the following results, expressed as the number of win-preserving actions and distance-optimal actions selected out of 192 positions.
+
+\begin{center}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Budget & Chess & $9\times9$ & Alyton\\
+\midrule
+250 nodes & 192/123 & 192/124 & 42/38\\
+2,000 nodes & 192/165 & 192/162 & 100/95\\
+16,000 nodes & 192/166 & 192/171 & 105/99\\
+64,000 nodes & 192/168 & 192/170 & 148/138\\
+2 ms & 192/167 & 192/168 & 106/100\\
+12 ms & 192/169 & 192/171 & 148/138\\
+50 ms & 192/178 & 192/183 & 150/144\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+At a computational budget of 16,000 nodes, the win-preservation accuracy for Alyton was
+\[
+\frac{105}{192}\approx54.7\%,
+\]
+compared with $100\%$ for both chess controls.
+
+The corresponding distance-optimal accuracies were
+\[
+\widehat{A}^{F}_{\mathrm{Alyton}}(16000)
+\approx51.6\%
+\]
+and
+\[
+\widehat{A}^{F}_{\mathrm{Chess}}(16000)
+\approx86.5\%.
+\]
+
+The reported win-preservation contrast between Alyton and chess was $-45.3$ percentage points, with a stratified bootstrap $95\%$ confidence interval of
+\[
+[-51.0,-39.6].
+\]
+
+Both chess controls reached the $80\%$ distance-optimal accuracy threshold at 2,000 nodes.
+
+Alyton did not reach this threshold within the primary tested budgets, including the maximum node budget of 64,000.
+
+These observations are consistent with my hypothesis that the supply mechanics can introduce positions in which identifying a strong move is computationally difficult for the tested architecture.
+
+\subsection{Outcome Regret}
+
+For the winning configurations in the primary experiment, the optimal outcome value is
+\[
+V(s)=1.
+\]
+
+Assigning a draw the value $0$, the regret associated with an action is
+\[
+r(s,a)=V(s)-V(s,a).
+\]
+
+In the selected Alyton endgame domain, a failure to preserve a forced win results in a drawing position.
+
+At 16,000 nodes, the mean outcome regret is therefore
+\[
+\overline{r}_{\mathrm{Alyton}}
+=
+\frac{87}{192}
+\approx0.453.
+\]
+
+The corresponding outcome regret for both chess controls is zero.
+
+I consider this distinction particularly important. The difficulty observed in Alyton is not limited to identifying the fastest possible mate. The experimental search frequently fails to preserve an existing forced win.
+
+\subsection{A Limitation of the Comparison}
+
+A significant complication identified during the investigation concerns the density of winning actions within the sampled configurations.
+
+\begin{definition}[Winning-move density]
+For a winning configuration $s$, define
+\[
+q(s)=
+\frac{
+|\{a\in\mathcal{A}(s):W(s,a)=1\}|
+}{
+|\mathcal{A}(s)|
+}.
+\]
+\end{definition}
+
+This quantity represents the probability of preserving a forced win when selecting a legal move uniformly at random.
+
+The observed mean winning-move densities were
+\[
+\begin{aligned}
+\overline{q}_{\mathrm{Chess}}&=0.935,\\
+\overline{q}_{9\times9}&=0.955,\\
+\overline{q}_{\mathrm{Alyton}}&=0.060.
+\end{aligned}
+\]
+
+Furthermore, the observed position-level ranges for conventional chess and Alyton were disjoint:
+\[
+q_{\mathrm{Chess}}(s)\in[0.529,1],
+\]
+while
+\[
+q_{\mathrm{Alyton}}(s)\in[0.031,0.261].
+\]
+
+Although the positions were matched by forced-mate distance, they were not matched by the proportion of moves preserving a win.
+
+Consequently, the stronger experimental matching criterion was not satisfied.
+
+I find the low winning-move density of the selected Alyton configurations interesting in itself, but I cannot use this comparison to establish that the game is generally harder to search.
+
+A significant portion of the observed difference may be attributable to the fragility of the winning positions selected by the experiment.
+
+\subsection{An Example of a Fragile Winning Position}
+
+One particular configuration identified during the investigation contains the following pieces:
+
+\begin{itemize}
+    \item White king on c8;
+    \item White rook on e5;
+    \item Black king on a9;
+    \item Golden Knight on c9;
+    \item White to move.
+\end{itemize}
+
+The configuration admits 25 legal actions.
+
+However, the only action preserving a forced win is
+\[
+\texttt{Re5--c5},
+\]
+which leads to a forced mate in nine plies under optimal play.
+
+The winning-move density of this position is therefore
+\[
+q(s)=\frac{1}{25}=0.04.
+\]
+
+The compact experimental search instead repeatedly selected
+\[
+\texttt{Re5--b5},
+\]
+a drawing move, including at an extended budget of 256,000 recursive visits.
+
+This is particularly interesting to me because the winning action is a quiet rook relocation rather than an immediate capture.
+
+However, the configuration was selected after observing the experimental results and its difficulty should not be interpreted as representative of the game as a whole.
+
+\subsection{Effective Search Width}
+
+Across the sampled chess-family configurations, the investigation observed the following:
+
+\begin{center}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Metric & Chess & $9\times9$ & Alyton\\
+\midrule
+Mean legal actions & 27.0 & 35.4 & 39.1\\
+Mean two-ply paths & 859 & 1,148 & 1,550\\
+Mean depth-two visits & 113 & 160 & 335\\
+Effective depth-three width & 9.92 & 11.98 & 15.60\\
+Depth-three completion & 32/32 & 32/32 & 30/32\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+These results suggest that the additional mechanics influence the observed breadth of the experimental search beyond the effect of enlarging the board.
+
+However, the sampled configurations were generated through random trajectories. Two incomplete Alyton searches were also excluded from the effective depth-three width calculation.
+
+Paired mechanic ablations attributed approximately 4.97 additional legal actions to shared Golden Knight movement and 3.22 additional actions to reversible pawn movement.
+
+Interestingly, supply fatigue reduced the number of depth-two search visits in the sampled configurations.
+
+This suggests that the relationship between rule complexity and search difficulty is not necessarily monotonic.
+
+\subsection{Interaction Between Supply Fatigue and the Golden Knight}
+
+One of the more interesting mathematical observations concerns the interaction between supply fatigue and the Golden Knight.
+
+An exact factorial experiment considered
+\[
+34,984,464
+\]
+common, locally valid endgame configurations.
+
+The Golden Knight remained present and movable in every experimental condition, while its ability to provide supply and the presence of supply fatigue were varied independently.
+
+\begin{center}
+\begin{tabular}{llrr}
+\toprule
+Fatigue & Gold supply & Wins & Longest mate\\
+\midrule
+Disabled & Disabled & 248 & 1 ply\\
+Disabled & Enabled & 248 & 1 ply\\
+Enabled & Disabled & 46,712 & 5 plies\\
+Enabled & Enabled & 74,192 & 17 plies\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Let $M_{ij}$ denote the number of winning configurations, where $i$ indicates whether supply fatigue is enabled and $j$ indicates whether Golden Knight supply is enabled.
+
+Define the additive interaction contrast by
+\[
+\Delta_{\mathrm{interaction}}
+=
+M_{11}-M_{10}-M_{01}+M_{00}.
+\]
+
+Substitution yields
+\[
+\begin{aligned}
+\Delta_{\mathrm{interaction}}
+&=74,192-46,712-248+248\\
+&=\boxed{27,480}.
+\end{aligned}
+\]
+
+This shows that the addition of Golden Knight supply has a substantially different effect depending on whether supply fatigue is present.
+
+I originally introduced the Golden Knight primarily to provide alternative supply opportunities and alleviate stagnant endgame configurations.
+
+The observed interaction provides a mathematical result supporting its usefulness within the selected endgame domain, particularly when combined with fatigue.
+
+However, only approximately
+\[
+\frac{74,192}{34,984,464}
+\approx0.212\%
+\]
+of the fully enabled configuration domain consists of winning positions.
+
+The experiment therefore also raises questions regarding endgame draw frequency, which I intend to investigate through actual gameplay.
+
+\subsection{Sensitivity to Engine Implementation}
+
+The reported investigation also examined a separate JavaScript search implementation and independently sampled positions.
+
+At 16,000 recursive visits, this implementation preserved 107 of 192 Alyton wins, compared with 192 of 192 conventional chess wins.
+
+Improvements to move ordering and history-aware search increased the Alyton result to 114 preserved wins.
+
+The variant-specific Aster engine preserved 128 of 192 wins on the primary Alyton cohort at the same nominal node budget.
+
+These improvements suggest that a nontrivial portion of the observed computational difficulty may be addressed through better engine design.
+
+Furthermore, the selected endgame domain can be solved through exact table lookup by performing the required computation in advance.
+
+I therefore do not interpret these observations as evidence that the positions themselves are inaccessible to computational methods.
+
+The results describe the behaviour of particular search implementations under specified computational constraints.
+
+
+\section{Independent Classical Chess Experiment}
+
+Before investigating whether a relatively small adversarial search architecture struggles to play Alyton, I wanted to see how effectively a comparable independently implemented architecture could play conventional chess.
+
+I commissioned GPT-6.2, using the Sol High reasoning configuration, to create a chess engine named Luna without importing existing chess-engine code, opening books, learned evaluation networks, or external chess-engine services.
+
+The resulting engine uses established algorithmic techniques, including negamax search, iterative deepening, alpha--beta pruning, quiescence search, move ordering, and handcrafted evaluation functions.
+
+I use the term independent here to describe the implementation rather than the originality of the underlying algorithms.
+
+\subsection{Preliminary Games}
+
+I manually relayed moves between Luna and the Chess.com Maximum opponent, advertised in my experimental setup with a rating of 3200.
+
+In two unassisted games, I observed game-review ratings of approximately 1400, accompanied by poor opening evaluations.
+
+I then played the first ten moves of a third game myself before transferring control to Luna.
+
+Its first independently selected move was
+\[
+11.\,b3.
+\]
+
+The engine was configured with a six-second thinking budget per move for this game.
+
+The preliminary observations were as follows:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{Xrl}
+\toprule
+Condition & Review rating & Evidence\\
+\midrule
+Unassisted game A & 1450 & PGN and review\\
+Unassisted game B & $\sim1400$ & Personal observation\\
+Human-assisted opening & 2000 & PGN and review\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The human-assisted game received an accuracy score of $81.8\%$, compared with $97.1\%$ for the Maximum opponent.
+
+The two documented review ratings differ by
+\[
+2000-1450=550.
+\]
+
+Although this observation was encouraging, the assisted rating incorporates my own opening moves and cannot be attributed exclusively to the engine.
+
+Furthermore, neither the game-review ratings nor the difference between them can be interpreted as an experimentally calibrated Elo rating.
+
+The games were not conducted under fully matched conditions, and both documented games resulted in losses.
+
+My interest in this experiment was primarily to determine whether an independently implemented search architecture could produce nontrivial conventional chess play before investigating its usefulness in Alyton.
+
+\subsection{Recorded Games}
+
+\paragraph{Game A: Maximum (White) versus Luna (Black), 1--0.}
+
+{\small
+1. e4 b6 2. d4 e6 3. Nf3 Nc6 4. Bd3 Nb4
+5. Be2 d5 6. Ne5 f6 7. Bb5+ Ke7 8. a3 fxe5
+9. dxe5 Ba6 10. Ba4 Nxc2+ 11. Bxc2 h6
+12. Qg4 d4 13. Bb3 Qc8 14. Nd2 c5
+15. Nc4 Qc7 16. Nd6 c4 17. Bd1 Qc5
+18. Qf4 Kd7 19. Qf7+ Ne7 20. O-O Qxe5
+21. Bf4 Qf6 22. Ba4+ b5 23. Nxb5 Bxb5
+24. Bxb5+ Kc8 25. Qe8+ Kb7 26. Qd7+ Kb6
+27. Bc7+ Kc5 28. b4+ cxb3 29. Rfc1\#.
+\par}
+
+\IfFileExists{research/chess-baseline/unassisted-review.png}{
+\begin{center}
+\includegraphics[width=0.7\linewidth]
+{research/chess-baseline/unassisted-review.png}
+
+{\small Unassisted game review, reporting a game rating of 1450.}
+\end{center}
+}{}
+
+\paragraph{Game C: Human opening / Luna (White) versus Maximum (Black), 0--1.}
+
+{\small
+1. e4 c5 2. Nc3 d6 3. Nf3 Nf6 4. d3 e5
+5. g3 Be7 6. Bg2 Be6 7. Ng5 Bg4 8. f3 Bd7
+9. f4 Nc6 10. O-O O-O
+\textbf{11. b3} exf4 12. Bxf4 Ng4
+13. Nf3 Bf6 14. Nb5 Qb6 15. c4 Bxa1
+16. Qxa1 Nb4 17. Bxd6 Bxb5 18. Bxf8 Rxf8
+19. cxb5 Nxd3 20. Bh3 Ne3 21. Rb1 Rd8
+22. a4 Qg6 23. Nd2 Nf4 24. Bf5 Qh5
+25. Qb2 Ne2+ 26. Kf2 Nxf5 27. exf5 Qxh2+
+28. Kf3 Rd3+ 29. Ke4 Qxg3 30. Qxg7+ Kxg7
+31. f6+ Kg6 32. Nf3 Qxf3+ 33. Ke5 Qf5\#.
+\par}
+
+\IfFileExists{research/chess-baseline/assisted-review.png}{
+\begin{center}
+\includegraphics[width=0.7\linewidth,height=0.48\textheight,keepaspectratio]
+{research/chess-baseline/assisted-review.png}
+
+{\small Human-opening-assisted game review, reporting a combined game rating of 2000. Luna's autonomous play begins at the bold move.}
+\end{center}
+}{}
+
+I retain these experiments as preliminary observations and as motivation for developing more controlled comparisons between independently implemented engines.
+
+
+\section{Comparison with Existing Games}
+
+\subsection{Theoretical Comparison}
+
+Generalized chess is known to be EXPTIME-complete under its classical complexity formulation \cite{fraenkel1981chess}, while generalized Arimaa has been established to be PSPACE-hard \cite{rin2024arimaa}.
+
+The current theoretical result for Alyton establishes membership in EXPTIME under the formulation presented in this paper.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Game & Established complexity result\\
+\midrule
+Generalized chess & EXPTIME-complete\\
+Generalized Arimaa & PSPACE-hard\\
+Generalized Alyton & In EXPTIME\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+These classifications do not establish a practical difficulty ordering between the games.
+
+Even if Alyton were eventually proven EXPTIME-complete, this would not demonstrate that a competent Alyton engine requires more computational resources than a competent classical chess engine.
+
+\subsection{Preliminary Comparison with Arimaa}
+
+The investigation also considered 16 sampled Arimaa configurations, for which full-turn enumeration produced an average of approximately 20,903 distinct successor boards.
+
+This is substantially greater than the immediate branching quantities observed in the chess-family experiments.
+
+However, Arimaa permits multiple component actions within a single turn. Direct comparison between its complete-turn successor count and the atomic action count of Alyton would therefore be misleading.
+
+A separate exactly solved domain containing one rabbit per player consisted of 5,320 locally valid nonterminal configurations.
+
+The selected short winning races were generally resolved under relatively shallow computational budgets.
+
+Differences in material composition, victory conditions, and turn structure prevent me from establishing a meaningful game-wide comparison from these experiments.
+
+No mature full-material Arimaa specialist was tested.
+
+I would prefer to revisit this comparison when more representative positions and stronger Alyton engines become available.
+
+
+\section{Limitations and Open Problems}
+
+At this stage of the project, I do not believe I have sufficient evidence to answer the question motivating this investigation.
+
+Although I have developed a playable game from a mathematical foundation and obtained several interesting computational observations, I cannot yet establish whether Alyton is generally more difficult for engines than conventional chess or Arimaa.
+
+More importantly, I cannot establish whether the strategies introduced by Alyton are comparatively more accessible to humans than to computational search methods.
+
+I consider these questions to be open.
+
+\subsection{Developing a Hardness Reduction}
+
+One of my primary theoretical objectives remains establishing a meaningful hardness result for generalized Alyton.
+
+My original intention was to transfer the hardness of the Minimum Label Cut problem into a playable game.
+
+Although the existing correspondence demonstrates structural similarities, a complete polynomial-time reduction has not been established.
+
+I would like to investigate whether a restricted family of realizable supply networks can encode an established hard decision problem while preserving its solution under legal adversarial play.
+
+In particular, I am interested in whether techniques from constraint logic can provide a useful foundation for constructing such configurations \cite{demaine2008constraint}.
+
+I would also be interested in exploring alternative reductions if the geometric limitations of the existing Minimum Label Cut correspondence prove too restrictive.
+
+\subsection{Collecting Empirical Evidence from Gameplay}
+
+While the current investigation relies primarily on artificially generated configurations and exactly solved endgames, I would prefer to obtain evidence from games that arise naturally through competent play.
+
+The current position distributions do not necessarily represent the strategic decisions that experienced Alyton players would encounter.
+
+I am particularly interested in collecting voluntarily contributed gameplay data after making the game available to a wider audience.
+
+Given a sufficiently large and diverse collection of games, I would like to investigate:
+
+\begin{itemize}
+    \item The emergence of recurring strategic patterns;
+    \item The relative importance of different pieces;
+    \item The formation and disruption of supply networks;
+    \item The frequency and usefulness of General exchanges;
+    \item The occurrence of strategically meaningful quiet moves;
+    \item Typical game lengths and endgame outcomes;
+    \item Human improvement over repeated games.
+\end{itemize}
+
+This would allow me to investigate whether the strategies I anticipated during the design process actually emerge through gameplay.
+
+It may also reveal weaknesses in the game that are not apparent through my own informal testing.
+
+I would prefer to allow the game to develop an empirical foundation before making further claims regarding its strategic depth or computational resistance.
+
+\subsection{Developing Engines from Gameplay Data}
+
+A particularly interesting direction for me is the development of stronger Alyton engines using data obtained from the game itself.
+
+The current engines rely primarily on handcrafted evaluation functions and conventional adversarial search.
+
+As additional games become available, I would like to investigate whether meaningful evaluation functions can instead be inferred from observed gameplay, exact endgame solutions, and engine self-play.
+
+For a collection of recorded positions and actions, consider a dataset
+\[
+\mathcal{D}=
+\{(s_i,a_i,z_i)\}_{i=1}^{N},
+\]
+where $s_i$ denotes a game state, $a_i$ denotes the action selected, and $z_i$ denotes the eventual game outcome.
+
+One possible direction is to construct a policy model
+\[
+\pi_{\theta}(a\mid s)
+\]
+that estimates the usefulness of candidate actions through supervised learning or self-play.
+
+Another direction is to construct a value function
+\[
+V_{\phi}(s)
+\]
+that estimates the eventual outcome associated with a configuration.
+
+These models could subsequently be incorporated into adversarial search through learned move ordering or positional evaluation.
+
+Human-selected actions should not automatically be treated as optimal actions. I would therefore also want to investigate appropriate methods of combining human gameplay with independently verified labels and self-play.
+
+Comparisons should be performed on held-out positions to distinguish genuine generalization from memorization of previously encountered configurations.
+
+I find this particularly relevant to the original motivation of Alyton.
+
+If engines can efficiently learn the strategic patterns underlying supply networks, this may indicate that the mechanics I introduced are less computationally resistant than I originally anticipated.
+
+Conversely, persistent difficulty across increasingly specialized engines would motivate a more substantial investigation into the source of that difficulty.
+
+\subsection{Human Strategic Accessibility}
+
+My original objective was not simply to create a game with a large state space or branching factor.
+
+I wanted to create a game whose underlying mathematics encourages strategic reasoning that humans can understand and exploit.
+
+At present, I have no controlled evidence establishing such an advantage.
+
+For a specified distribution of positions and a computational or thinking-time budget $t$, let
+\[
+A_H(t)
+\]
+denote human decision accuracy, and let
+\[
+A_E(t)
+\]
+denote engine decision accuracy.
+
+A possible measure of relative performance is
+\[
+\Delta(t)=A_H(t)-A_E(t).
+\]
+
+Positive values would indicate superior human decision accuracy under the specified experimental conditions.
+
+However, such a result would depend on the experience of the participating players, the strength of the engine, the time budget, and the selected positions.
+
+I would also like to investigate how these quantities change with experience.
+
+In particular, I am interested in whether humans progressively develop intuitive methods of reasoning about supply networks without explicitly calculating a large number of possible continuations.
+
+I cannot investigate this question adequately without a larger population of players.
+
+\subsection{Further Collaboration}
+
+This project has introduced me to several mathematical areas that I would like to study more extensively, particularly computational complexity, combinatorial optimization, graph theory, and adversarial search.
+
+I am interested in discussing the mathematical constructions and experimental methodology with researchers working in these areas.
+
+In particular, I would welcome collaboration concerning the missing hardness reduction, the formulation of representative computational benchmarks, and the statistical interpretation of gameplay data.
+
+I believe that independent examination of the mathematical arguments would be valuable, especially given the substantial use of AI during the research process.
+
+\subsection{Current Research Status}
+
+I intend for Alyton to remain an ongoing project rather than exclusively a completed mathematical report.
+
+My immediate objective is to make the game accessible to a wider audience and allow it to accumulate meaningful gameplay evidence over time.
+
+As more games become available, I hope to revisit the mathematical questions proposed in this paper, experiment with stronger engine architectures, and develop a more informed understanding of the relationship between strategic accessibility and computational difficulty within Alyton.
+
+I do not want to draw a conclusion merely because the investigation has reached its current stopping point.
+
+I would rather allow the game to develop independently, continue investigating its underlying mathematics, and eventually return to these questions with more substantial theoretical and empirical evidence.
+
+Whether Alyton ultimately achieves the computational resistance I originally intended remains an open question.
+
+\section*{Acknowledgements and AI Disclosure}
+
+I independently conceived and directed this project. AI assisted
+with mathematical formulation, implementation, computational
+experimentation, and manuscript preparation. I welcome critical
+examination and discussion of the mathematical arguments and
+findings presented.
+
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+
+
+\end{document}

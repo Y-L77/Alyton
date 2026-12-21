@@ -1,5 +1,7 @@
 # Alyton
 
+**[READ THE RESEARCH PAPER](Alyton.pdf)**
+
 **Can I design a game that is easy to play, but genuinely difficult for a computer to play well?**
 
 *An independent applied mathematical investigation into computationally resistant strategy games.*
@@ -54,7 +56,7 @@ Run `node tests/v03-perft.cjs` to reproduce the baseline and v0.3 opening sequen
 
 ## 20 December: comparative engine pilot
 
-[Readable investigation](design.tex) · [Formal report](paper.tex) · [Astra's original report](research/engine-pilot-2026-12-20/Alyton-Difficulty.html) · [Replication instructions and data](research/engine-pilot-2026-12-20/README.md).
+[Readable investigation](design.tex) · [Research paper](Alyton.tex) · [Astra's original report](research/engine-pilot-2026-12-20/Alyton-Difficulty.html) · [Replication instructions and data](research/engine-pilot-2026-12-20/README.md).
 
 At 16,000 nodes the common positional search preserved 105/192 selected Alyton rook wins versus 192/192 in chess and the 9 × 9 control. Fastest-mate counts were 99/192 versus 166/192 and 171/192. The stronger planned criterion failed: a random legal move preserves victory 6.0% of the time in Alyton versus 93.5% in chess, with disjoint rootwise ranges. The result concerns fragile endings, not overall game difficulty. The pilot also establishes an EXPTIME upper bound for the explicitly generalized forced-win problem with threefold repetition, not a hardness lower bound. Sol reviewed the report without independently rerunning the experiments.
 
@@ -68,20 +70,20 @@ I do not assume that worst-case complexity implies practical engine weakness. Th
 
 [![LaTeX build](https://github.com/Y-L77/Alyton/actions/workflows/latex.yml/badge.svg)](https://github.com/Y-L77/Alyton/actions/workflows/latex.yml)
 
-**[Read the research paper (PDF)](https://github.com/Y-L77/Alyton/blob/pdf-preview/paper.pdf) · [Read the design document (PDF)](https://github.com/Y-L77/Alyton/blob/pdf-preview/design.pdf)**
+**[Read the research paper (PDF)](Alyton.pdf) · [Read the design document (PDF)](https://github.com/Y-L77/Alyton/blob/pdf-preview/design.pdf)**
 
-These links point to the latest successful build, generated automatically from `main`. The preview branch remains inside the private repository. If a build fails, the last successful PDFs remain available; consult [build status](https://github.com/Y-L77/Alyton/actions/workflows/latex.yml) and [preview provenance](https://github.com/Y-L77/Alyton/tree/pdf-preview) to verify freshness. Links become available after the first successful build.
+The research paper links to the compiled manuscript included with this revision. The design PDF points to the latest successful automatic build from `main`. The automatic research-paper preview is also available [here](https://github.com/Y-L77/Alyton/blob/pdf-preview/Alyton.pdf). The preview branch remains inside the private repository. If a build fails, the last successful PDFs remain available; consult [build status](https://github.com/Y-L77/Alyton/actions/workflows/latex.yml) and [preview provenance](https://github.com/Y-L77/Alyton/tree/pdf-preview) to verify freshness. Links become available after the first successful build.
 
 ## Research documents
 
 | File | Purpose |
 | --- | --- |
 | [design.tex](design.tex) | Living investigation: sources, candidate analysis, definitions, constructions and experimental plans. |
-| [paper.tex](paper.tex) | Readable, rigorous technical report, developed from verified findings. |
+| [Alyton.tex](Alyton.tex) | Research manuscript, with mathematical arguments, preliminary findings, limitations and open problems. |
 | [RESEARCH_LOG.md](RESEARCH_LOG.md) | Timestamped interpretive history of research and repository changes. |
 | [references.bib](references.bib) | Shared bibliography. |
 
-Build the LaTeX documents with `latexmk -pdf design.tex` and `latexmk -pdf paper.tex` (a TeX distribution with the listed packages and BibTeX is required).
+Build the LaTeX documents with `latexmk -pdf design.tex` and `latexmk -pdf Alyton.tex` (a TeX distribution with the listed packages and BibTeX is required).
 
 ## Research status
 
@@ -92,4 +94,5 @@ Golden Knight v0.5 is the current candidate. The v0.3 control remains playable. 
 The intended final outputs are a technical report, a reproducible implementation with experiments, and a video essay provisionally titled *Killing Stockfish with Mathematics*. The title is a creative framing, not a claim that any engine has already been defeated.
 
 I use AI assistance for literature discovery, drafting, implementation and criticism. I remain responsible for reviewing the mathematics, sources and conclusions. Substantive contributions and changes will be documented in the research log.
+
 

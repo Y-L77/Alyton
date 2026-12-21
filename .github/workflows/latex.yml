@@ -29,7 +29,7 @@ jobs:
       - name: Compile both documents
         run: |
           mkdir -p "$RUNNER_TEMP/alyton-pdfs"
-          for document in design paper; do
+          for document in design Alyton; do
             latexmk -pdf -halt-on-error -interaction=nonstopmode -file-line-error "$document.tex"
             test -s "$document.pdf"
             cp "$document.pdf" "$RUNNER_TEMP/alyton-pdfs/"
@@ -50,11 +50,12 @@ jobs:
             git switch --orphan pdf-preview
           fi
           cp "$RUNNER_TEMP/alyton-pdfs/"*.pdf .
-          printf '# Alyton PDF previews\n\nGenerated from source commit [%s](https://github.com/%s/commit/%s).\n\nBuilt at: %s (UTC).\n\n[Design document](design.pdf) · [Research paper](paper.pdf)\n' \
+          printf '# Alyton PDF previews\n\nGenerated from source commit [%s](https://github.com/%s/commit/%s).\n\nBuilt at: %s (UTC).\n\n[Design document](design.pdf) · [Research paper](Alyton.pdf)\n' \
             "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > README.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md design.pdf paper.pdf
+          git rm --ignore-unmatch paper.pdf
+          git add README.md design.pdf Alyton.pdf
           if ! git diff --cached --quiet; then
             git commit -m "Build PDF previews from ${GITHUB_SHA:0:12}"
             git push origin HEAD:refs/heads/pdf-preview
