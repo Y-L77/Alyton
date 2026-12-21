@@ -288,3 +288,9 @@ At the owner’s request, Codex extended the existing Sites service and D1 schem
 Local tests covered person-to-person play in two browser contexts, clocks, the fallback deadline, retries, server-only bot actions, consent withdrawal and a 312-ply legal replay. See the [verification record](alpha/VERIFICATION.md) for test scope. No changes to the mathematical game, manuscript or existing comparative pilot were made. No participant study was started or private gameplay dataset committed. Owner approval is required before expanding access.
 
 The [independent GitHub check](https://github.com/Y-L77/Alyton/actions/runs/50748671494) of `ef99525` passed on Linux after correcting the test import path to the preserved v0.4 reference. It verified the packaged module and two browser contexts, compared 8,782 positions on the legacy path and measured 108,332 bytes of selected fields across a synthetic 312-ply record. This measurement excludes indexes and general database overhead. The Windows workspace disconnected before Sites publication. Hosted checks remain a separate release gate.
+
+## 21 December 2026 — Owner-only beta deployment
+
+Sites version 7 deployed from Site commit `401f116353fe2e705af4d0c9643acf8693e3c43d`. The 39 release files matched the private application tree at `235be55` after line-ending normalization. The rules, API, engine, queue, storage and both Chrome suites passed again on Windows. Production retained the existing DB binding. The new move and reset tables were visible and all prior account and game record IDs were present after migration. Access remained owner-only.
+
+The hosted sign-in gate was verified. The test browser had no authenticated owner session, so the hosted dashboard, server search timing and live cross-account pairing remain unverified. Check those before expanding access. No player study was run.
