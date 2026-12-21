@@ -1,0 +1,46 @@
+name: Alyton multiplayer checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'alpha/**'
+      - '.github/workflows/alyton-beta.yml'
+permissions:
+  contents: read
+
+jobs:
+  beta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: alpha
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            alpha
+            prototypes/golden-knight-v04
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.14.0'
+          package-manager-cache: false
+      - name: Check the rules, engines and Worker
+        run: |
+          npm test
+          npm run validate
+          node tests/rules.mjs ../prototypes/golden-knight-v04/reference.cjs
+      - name: Check the queue, ratings and game ledger
+        run: node tests/beta.mjs
+      - name: Prepare a temporary browser outside the checkout
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browsers" --no-audit --no-fund --ignore-scripts playwright@1.56.1
+          echo "NODE_PATH=$RUNNER_TEMP/browsers/node_modules" >> "$GITHUB_ENV"
+          echo "CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          google-chrome --version
+      - name: Check desktop, touch and independent multiplayer sessions
+        run: |
+          node tests/browser.mjs
+          node tests/multiplayer.mjs
