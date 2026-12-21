@@ -11,7 +11,11 @@ All results below refer to the local Worker build with SQLite and simulated iden
 
 The beta API test used the same server build for all four profiles. In a single local initial position Gamma completed depth 4 at 6,701 nodes and Delta completed depth 5 at 101,904 nodes. Timing and node counts are machine-dependent. A single opening search cannot calibrate Elo or measure hosting capacity.
 
-The desktop session disconnected after browser testing and before Sites packaging. The repository copy of the material display helper was reconstructed against the tested interface. Its capture, promotion, historical-cursor and v0.5 rules checks passed separately. Rerun the browser tests on the exact packaged tree before publishing. This record does not certify a hosted migration, live concurrency, remote CPU budget, abuse resistance, backup recovery or an ethics review.
+The desktop session disconnected before Sites packaging. The material display helper was reconstructed against the tested interface. [Private GitHub Actions run 50748671494](https://github.com/Y-L77/Alyton/actions/runs/50748671494) passed on the full committed application tree at `ef99525` on Ubuntu with Node 22.14.0 and Chrome. This included the reconstructed helper, Worker artifact validation, both browser suites, and a comparison of 8,782 legacy positions against the preserved v0.4 reference (seed 745821). The legacy reference cannot validate castling, which has its own v0.5 tests. Synthetic moves and the server test identities exercised the application, without using production identities or data. No hosted migration, live concurrency, remote CPU budget, abuse resistance, backup recovery or ethics review is certified by these tests.
+
+### Storage sample
+
+The beta suite measured a sum of 108,332 bytes for event JSON, position key, actor and game ID in 312 local non-capturing plies. That is about 347 bytes per ply. At that rate 10,000 games of 100 plies would store about 347 MB of those fields alone. This is an illustration of scale. It excludes numeric columns, indexes, table overhead, snapshots, users, legacy records and bot diagnostics. Measure actual database growth before estimating the number of games a hosted allocation will sustain.
 
 ---
 
