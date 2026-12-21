@@ -1,3 +1,20 @@
+# Multiplayer beta candidate · 21 December 2026
+
+All results below refer to the local Worker build with SQLite and simulated identities. No production player records were used for tests.
+
+| Command | Observed result |
+| --- | --- |
+| npm test | Build, v0.5 and legacy rules, engine smoke checks and API suite passed. Opening perft remained 32, 988 and 32,027. |
+| node tests/browser.mjs | Navigation, rules, credits, mouse and touch drag, annotations, supply, material, replay, reconciliation and guest bot choices passed in Chrome. |
+| node tests/beta.mjs | Real 20-second queue deadline, nearest-rated fallback, shared clocks, cancellation, simultaneous claims, forged actions, rating settlement, withdrawal, deletion, resets and calibration passed. A seeded 312-ply legal game replayed through paged events with the same final key. |
+| node tests/multiplayer.mjs | Two independent Chrome contexts at 1366 × 920 and 390 × 844 registered, queued, played and refreshed, checked ratings and navigation, played a rated Alpha game and verified the owner UI. |
+
+The beta API test used the same server build for all four profiles. In a single local initial position Gamma completed depth 4 at 6,701 nodes and Delta completed depth 5 at 101,904 nodes. Timing and node counts are machine-dependent. A single opening search cannot calibrate Elo or measure hosting capacity.
+
+The desktop session disconnected after browser testing and before Sites packaging. The repository copy of the material display helper was reconstructed against the tested interface. Its capture, promotion, historical-cursor and v0.5 rules checks passed separately. Rerun the browser tests on the exact packaged tree before publishing. This record does not certify a hosted migration, live concurrency, remote CPU budget, abuse resistance, backup recovery or an ethics review.
+
+---
+
 # Golden Knight v0.5 • 18 December 2026
 
 The shared rules, local Worker API, both engines and Chrome journeys passed. The opening counts remain 32, 988 and 32,027 through depth three. The 8,782-state comparison below was rerun against the v0.4 compatibility path. It provides no independent evaluation of castling.

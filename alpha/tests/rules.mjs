@@ -1,5 +1,10 @@
 import {initial,after,step,replay,key,graph,inCheck,ending,code,diagram,legal,pack,unpack,cell,uci} from '../shared/rules.js'
 import assert from 'node:assert/strict'
+import {material,values} from '../web/material.js'
+assert.deepEqual(values,{1:1,2:2,3:3,4:5,5:5,7:3})
+const promoted=replay(['a8a9'],diagram('Ka1 ki9 Pa8 *b5'))
+assert.equal(material(promoted,1).balance-material(promoted,0).balance,4)
+assert.deepEqual(material(promoted,1).captured[1],{})
 const p=initial()
 assert.equal(legal(p).length,32)
 function count(p,d){const ms=legal(p);return d===1?ms.length:ms.reduce((v,m)=>v+count(after(p,m)[0],d-1),0)}

@@ -1,5 +1,6 @@
-import {botProfile} from '../shared/bots.js'
-import {RULE,pack,unpack,initial,key,step} from '../shared/rules.js'
+import {search} from '../engine/aster.js'
+import {BOTS,botProfile} from '../shared/bots.js'
+import {RULE,pack,unpack,initial,key,step,legal} from '../shared/rules.js'
 const online=g=>['private','casual','rated'].includes(g.mode)
 const seat=(g,id)=>g.white===id?1:g.black===id?-1:0
 const meSide=s=>s===1?'white':'black'
@@ -17,19 +18,42 @@ function clock(t,now){
 const finalScore=s=>s===1?'1-0':s===-1?'0-1':'½-½'
 async function options(c){
  const rec=await c.one("SELECT data FROM config WHERE id='active'")
- return rec?{...JSON.parse(rec.data),rule:RULE}:{online:true,rated:true,version:1,rule:RULE}
+ return {online:true,rated:true,version:1,bots:Object.fromEntries(BOTS.map(b=>[b.name,b.rating])),...(rec?JSON.parse(rec.data):{}),rule:RULE}
+}
+const choose=xs=>xs[Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*xs.length)]
+const hasBotTurn=t=>t.p.s===(t.black?1:-1)
+const isRated=(g,t)=>g.mode==='rated'||g.mode==='bot'&&t.rated===true
+const queueLimit=20000
+const occupied="SELECT id FROM games WHERE phase IN ('wait','live') AND (white=? OR black=?) AND (mode IN ('casual','rated') OR (mode='bot' AND json_extract(state,'$.rated')=1))"
+function timeControl(s,rated){
+ ok(typeof s==='string'&&/^\d{1,5}\+\d{1,3}$/.test(s),'Invalid clock')
+ const [b,i]=s.split('+').map(Number)
+ ok((b===0&&!i||b>=10&&b<=10800)&&i<=120&&(!rated||b>=60),'Check the clock. Rated games need at least one minute.')
+ return b+'+'+i
+}
+function start(t,now,control,bot=false){
+ const [base,inc]=control.split('+').map(Number)
+ Object.assign(t,{base,inc,times:[base*1000,base*1000],started:now,since:bot&&t.rated&&hasBotTurn(t)?0:now,turnStart:now})
+}
+function snapshot(u){return {name:u.name,rating:u.rating,rated:u.rated,type:'human'}}
+function setBot(t,b,config){
+ t.budget=b.budget
+ t.engine=b.random?'Random':'Aster 1.0'
+ t.seats[t.black?0:1]={name:b.name,type:'bot',level:b.level,rating:config.bots[b.name]}
+ t.botRating=config.bots[b.name]
+ t.config=config.version
 }
 async function createGame(c,d,follow=null){
  const {id,now,one,run}=c
  const mode=d.mode;ok(['bot','local','private','casual','rated'].includes(mode),'Unknown game')
- const queued=['rated','casual'].includes(mode)
- if(online({mode})){
-  let config=await options(c)
-  ok(config.online&&(mode!=='rated'||config.rated),'Match creation is paused.',503)
- }
- const base=Number(d.base),inc=Number(d.inc)
- ok(Number.isInteger(base)&&(base===0||base>=10&&base<=10800)&&Number.isInteger(inc)&&inc>=0&&inc<=120&&(base||!inc),'Invalid clock')
- if(mode==='rated'){memberOnly(c);ok(base>=60,'Rated games need at least one minute.')}
+ const queued=['rated','casual'].includes(mode),rated=isRated({mode},d)
+ if(online({mode})||rated)memberOnly(c)
+ const config=await options(c)
+ ok((!online({mode})||config.online)&&(!rated||config.rated),'Match creation is paused.',503)
+ let controls=queued&&d.controls!==undefined?d.controls:[d.base+'+'+d.inc]
+ ok(Array.isArray(controls)&&controls.length>0&&controls.length<=10,'Choose at least one clock.')
+ controls=[...new Set(controls.map(s=>timeControl(s,rated)))]
+ const [base,inc]=controls[0].split('+').map(Number)
  let target=null
  if(d.target){
   memberOnly(c)
@@ -39,65 +63,143 @@ async function createGame(c,d,follow=null){
  }
  const black=mode!=='local'&&(d.color==='random'||queued?crypto.getRandomValues(new Uint8Array(1))[0]%2===1:d.color==='black')
  const t=makeData(base,inc,black,botProfile(d.budget).budget)
- const gid=uid(),pool=queued?[RULE,mode,base,inc].join('/'):null
+ t.rated=rated
+ t.seats=mode==='local'?[{name:'White',type:'local'},{name:'Black',type:'local'}]:black?[null,snapshot(c.u)]:[snapshot(c.u),null]
+ if(mode==='bot')setBot(t,botProfile(d.budget),config)
+ if(queued)t.controls=controls
+ const gid=uid(),pool=queued?RULE+'/'+mode:null
  let phase=online({mode})?'wait':'live'
- if(phase==='live')t.since=now
- const prev=await one("SELECT id FROM games WHERE (white=? OR black=?) AND phase IN ('wait','live') AND mode IN ('rated','casual','private') AND (phase='live' OR updated>?) AND mode=? LIMIT 1",id,id,now-1800000,mode)
- if(prev&&queued)return view(c,prev.id)
- const guard=queued?" AND NOT EXISTS(SELECT 1 FROM games WHERE mode=? AND (white=? OR black=?) AND (phase='live' OR (phase='wait' AND updated>?)))":""
- const args=[gid,id,mode,pool,JSON.stringify(t),phase,now,now,target,+(!!d.observe&&online({mode})),+(!!c.u.consent&&c.member),follow]
- if(queued)args.push(mode,id,id,now-1800000)
- let change=await run("INSERT OR IGNORE INTO games(id,white,mode,pool,state,rev,phase,created,updated,target,observe,consent,follow) SELECT ?,?,?,?,?,0,?,?,?,?,?,?,? WHERE 1"+guard,...args)
+ if(phase==='live')start(t,now,controls[0],mode==='bot')
+ const lock=rated||queued
+ const guard=lock?" AND NOT EXISTS("+occupied+")":""
+ const args=[gid,id,mode,pool,JSON.stringify(t),phase,now,now,target,+(!!d.observe&&online({mode})),+(!!c.u.consent&&c.member),follow,id,c.u.rating]
+ if(lock)args.push(id,id)
+ let change=await run("INSERT OR IGNORE INTO games(id,white,mode,pool,state,rev,phase,created,updated,target,observe,consent,follow) SELECT ?,?,?,?,?,0,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND rating=? AND suspended=0)"+guard,...args)
+ if(!change.meta.changes&&lock){
+  const prev=await one(occupied,id,id)
+  if(prev)return view(c,prev.id)
+ }
  ok(change.meta.changes,'Another table already opened. Refresh your games.',409)
- if(queued)return match(c,await lookup(c,gid))
  return view(c,gid)
 }
-// Atomically reserve the two oldest compatible seats. Only the older record becomes live.
-async function match(c,g){
- let partner=await c.one("SELECT * FROM games WHERE pool=? AND phase='wait' AND white<>? AND updated>? ORDER BY created,id LIMIT 1",g.pool,c.id,c.now-30000)
- if(partner){
-  const [a,b]=g.created<partner.created||g.created===partner.created&&g.id<partner.id?[g,partner]:[partner,g]
-  let t=JSON.parse(a.state);t.since=c.now
-  let [w,k]=t.black?[b.white,a.white]:[a.white,b.white]
-  await c.db.batch([
-   c.stmt("UPDATE games SET white=?,black=?,phase='live',state=?,rev=rev+1,updated=?,consent=consent*?,observe=observe*? WHERE id=? AND phase='wait' AND EXISTS(SELECT 1 FROM games WHERE id=? AND phase='wait')",w,k,JSON.stringify(t),c.now,b.consent,b.observe,a.id,b.id),
-   c.stmt("UPDATE games SET phase='paired',target=? WHERE id=? AND phase='wait' AND EXISTS(SELECT 1 FROM games WHERE id=? AND phase='live' AND white=? AND black=?)",a.id,b.id,a.id,w,k)
-  ])
+// All clocks live in one ticket. The first statement must win both reservations.
+// The unique nonce makes the paired redirect conditional on this exact win.
+async function match(c,g,t){
+ const now=c.now
+ if(now-g.created>=queueLimit){
+  const config=await options(c)
+  if(t.rated&&!config.rated){
+   await c.run("UPDATE games SET phase='cancelled',rev=rev+1 WHERE id=? AND phase='wait'",g.id)
+   return
+  }
+  const dist=b=>Math.abs(config.bots[b.name]-c.u.rating)
+  const closest=Math.min(...BOTS.map(dist))
+  setBot(t,choose(BOTS.filter(b=>dist(b)===closest)),config)
+  t.fallback=true
+  start(t,now,choose(t.controls),true)
+  await c.run("UPDATE games SET mode='bot',observe=0,phase='live',pool=NULL,rev=rev+1,state=?,updated=? WHERE id=? AND phase='wait'",JSON.stringify(t),now,g.id)
+  return
  }
- return view(c,g.id)
+ let partner=await c.one(`SELECT g.* FROM games g JOIN users u ON g.white=u.id
+ WHERE phase='wait' AND pool=? AND white<>? AND g.created>? AND suspended=0
+ AND EXISTS(SELECT 1 FROM json_each(g.state,'$.controls') WHERE value IN(SELECT value FROM json_each(?)))
+ ORDER BY g.created,g.id LIMIT 1`,g.pool,c.id,now-queueLimit,JSON.stringify(t.controls))
+ if(!partner)return
+ const [a,b]=g.created<partner.created||g.created===partner.created&&g.id<partner.id?[g,partner]:[partner,g]
+ const data=JSON.parse(a.state),other=JSON.parse(b.state)
+ start(data,now,choose(data.controls.filter(s=>other.controls.includes(s))))
+ const [w,k]=data.black?[b.white,a.white]:[a.white,b.white]
+ data.seats=[w,k].map(id=>id===a.white?data.seats.find(Boolean):other.seats.find(Boolean))
+ data.nonce=uid()
+ delete data.controls
+ await c.db.batch([
+  c.stmt("UPDATE games SET white=?,black=?,phase='live',pool=NULL,state=?,rev=rev+1,updated=?,consent=consent*(SELECT consent FROM games WHERE id=?),observe=observe*? WHERE id=? AND phase='wait' AND EXISTS(SELECT 1 FROM games WHERE id=? AND phase='wait')",w,k,JSON.stringify(data),now,b.id,b.observe,a.id,b.id),
+  c.stmt("UPDATE games SET phase='paired',pool=NULL,target=?,rev=rev+1 WHERE id=? AND phase='wait' AND EXISTS(SELECT 1 FROM games WHERE id=? AND json_extract(state,'$.nonce')=?)",a.id,b.id,a.id,data.nonce)
+ ])
 }
-async function view(c,id,rev){
+const pageSize=128
+async function movePage(c,g,t,after){
+ const legacy=t.events.slice(after,after+pageSize)
+ const rows=legacy.length===pageSize?[]:await c.many('SELECT event FROM game_moves WHERE game=? AND ply>? AND ply<=? ORDER BY ply LIMIT ?',g.id,after,t.p.ply,pageSize-legacy.length)
+ return legacy.concat(rows.map(x=>JSON.parse(x.event)))
+}
+async function historyPage(c,d){
+ const g=await lookup(c,clean(d.id)),after=Number(d.after)
+ ok(g&&(seat(g,c.id)||g.observe),'Private game',403)
+ ok(Number.isSafeInteger(after)&&after>=0,'Invalid offset')
+ return {events:await movePage(c,g,JSON.parse(g.state),after)}
+}
+async function view(c,id,rev,matched=false){
  let g=await lookup(c,id);ok(g,'Game not found',404)
  if(g.phase==='paired'){ok(g.white===c.id,'Private game',403);return view(c,g.target)}
  const mine=seat(g,c.id),t=JSON.parse(g.state)
+ if(online(g)||isRated(g,t))memberOnly(c)
+ if(!matched&&mine&&g.phase==='wait'&&g.pool&&t.controls){
+  await match(c,g,t)
+  return view(c,id,rev,true)
+ }
  if(g.phase==='wait'&&!mine){
   ok(g.mode==='private'&&(!g.target||g.target===c.id),'Invitation unavailable',403)
   return {id,rule:t.rule,mode:g.mode,phase:'invite',base:t.base,inc:t.inc,observe:!!g.observe,name:(await c.one('SELECT name FROM users WHERE id=?',g.white))?.name,rev:g.rev}
  }
  ok(mine||(g.observe&&g.phase!=='wait')||g.target===c.id&&g.phase==='cancelled','Private game',403)
  if(g.phase==='live'&&t.base&&Math.min(...clock(t,c.now))<=0)return changeGame(c,{id,rev:g.rev,op:'flag'})
- if(g.phase==='wait'&&g.pool&&mine&&rev!==undefined){
-  if(c.now-g.updated>9000)await c.run("UPDATE games SET updated=? WHERE id=? AND phase='wait'",c.now,id)
-  if((await c.one("SELECT id FROM games WHERE pool=? AND phase='wait' AND white<>? AND updated>? LIMIT 1",g.pool,c.id,c.now-30000)))return match(c,g)
- }
  if(rev===g.rev)return {unchanged:true,now:c.now}
  let players=await c.many('SELECT id,name,avatar,rating FROM users WHERE id IN (?,?)',g.white,g.black||'')
  const player=id=>{let u=players.find(t=>t.id===id);return u?{name:u.name,avatar:u.avatar,rating:u.rating}:{name:'Former player',avatar:'moon'}}
- let pair=[player(g.white),player(g.black)]
+ let pair=[player(g.white),player(g.mode==='bot'?g.white:g.black)]
  if(g.mode==='local')pair=[{name:'White',avatar:'jade'},{name:'Black',avatar:'rook'}]
- if(g.mode==='bot')pair[t.black?0:1]={name:botProfile(t.budget).name,avatar:'crane'}
- const {keys,p,finish,...data}=t
- return {id:g.id,rev:g.rev,phase:g.phase,mode:g.mode,mine:g.mode==='bot'&&t.black?-1:mine,observe:!!g.observe,players:pair,now:c.now,result:g.result,...data}
+ if(g.mode==='bot')pair[t.black?0:1]={name:botProfile(t.budget).name,avatar:'crane',bot:true,rating:t.botRating}
+ for(let i=0;i<2;i++)if(t.seats?.[i])pair[i].rating=t.seats[i].rating
+ const {keys,p,finish,nonce,seats,lease,summary,...data}=t
+ const offset=Math.max(0,p.ply-pageSize)
+ data.events=await movePage(c,g,t,offset)
+ return {id:g.id,rev:g.rev,phase:g.phase,mode:g.mode,mine:g.mode==='bot'&&t.black?-1:mine,observe:!!g.observe,players:pair,now:c.now,result:g.result,...data,rated:isRated(g,t),deadline:g.created+queueLimit,offset}
+}
+async function computer(p,keys,budget){
+ const b=botProfile(budget)
+ if(b.random)return {move:choose(legal(p)),info:{source:'server',bot:b.name,version:'Random',budget}}
+ const {move,version,depth,score,nodes,ms,hits}=await search(p,keys,{ms:budget,maxDepth:b.maxDepth,q:b.q})
+ ok(depth>0&&move>=0,'The engine could not finish an iteration. Retry.',503)
+ return {move,info:{source:'server',bot:b.name,version,budget,depth,score,nodes,ms,hits}}
+}
+async function calculate(c,g,t){
+ // Only an authenticated participant can request this turn. No move, score,
+ // clock or budget from the request enters the computation.
+ const lease=uid()
+ const r=await c.run("UPDATE games SET state=json_set(state,'$.lease',json_object('id',?,'until',?)) WHERE id=? AND rev=? AND phase='live' AND coalesce(json_extract(state,'$.lease.until'),0)<?",lease,c.now+20000,g.id,g.rev,c.now)
+ ok(r.meta.changes,'Engine already thinking',409)
+ const keys=[...t.keys]
+ let pos=keys.length-1
+ while(pos<t.p.ply){
+  const rows=await c.many('SELECT position_key FROM game_moves WHERE game=? AND ply>? ORDER BY ply LIMIT 2048',g.id,pos)
+  ok(rows.length,'Incomplete history',503)
+  for(const row of rows)keys.push(row.position_key)
+  pos+=rows.length
+ }
+ const begin=Date.now()
+ const result=await computer(unpack(t.p),keys,t.budget)
+ return {...result,lease,elapsed:Date.now()-begin}
+}
+function summarize(t,event,side){
+ const a=t.summary??=[{},{}],s=a[side===1?0:1]
+ for(const k of ['jump','swap','gain','live','total'])s[k]=(s[k]||0)+Number(event[k])
+ s.cut=Math.max(s.cut||0,event.cut)
 }
 async function changeGame(c,d){
- const {id,now,one,run,stmt}=c
+ const {id,one,run,stmt}=c;let now=c.now
  let g=await lookup(c,clean(d.id));ok(g,'Game not found',404)
  const t=JSON.parse(g.state),mine=seat(g,id),side=t.p.s,op=d.op
+ const rated=isRated(g,t),botTurn=g.mode==='bot'&&hasBotTurn(t)
+ if(online(g)||rated)memberOnly(c)
  ok(g.rev===d.rev,'Position changed. Reloading…',409)
  if(op==='join'){
   ok(g.phase==='wait'&&g.mode==='private'&&!mine&&(!g.target||g.target===id),'Invitation unavailable',403)
   ok(now-g.created<=86400000,'Invitation expired')
-  t.since=now
+  t.since=t.started=t.turnStart=now
+  const host=await one('SELECT * FROM users WHERE id=? AND suspended=0',g.white)
+  ok(host,'Invitation unavailable',403)
+  t.seats=(t.black?[c.u,host]:[host,c.u]).map(snapshot)
   let res=await run("UPDATE games SET phase='live',white=?,black=?,state=?,rev=rev+1,updated=?,consent=consent*? WHERE id=? AND rev=? AND phase='wait'",t.black?id:g.white,t.black?g.white:id,JSON.stringify(t),now,+(!!c.u.consent&&c.member),g.id,g.rev)
   ok(res.meta.changes,'Seat already filled',409);return view(c,g.id)
  }
@@ -113,25 +215,39 @@ async function changeGame(c,d){
   return view(c,(await one('SELECT id FROM games WHERE follow=?',g.id)).id)
  }
  if(op==='cancel'){
-  ok(g.phase==='wait'||!online(g)&&g.phase==='live','Resign live games')
+  ok(g.phase==='wait'||!online(g)&&!rated&&g.phase==='live','Resign live games')
   ok((await run("UPDATE games SET phase='cancelled',rev=rev+1,updated=?,follow=NULL WHERE id=? AND rev=?",now,g.id,g.rev)).meta.changes,'Position changed',409)
   return {cancelled:true}
  }
  ok(g.phase==='live','Game is not in progress',409)
+ let calc=null,event=null,positionKey=null
+ if(op==='think'){
+  ok(botTurn&&rated,'No server turn due',403)
+  calc=await calculate(c,g,t)
+  now=c.now=Date.now()
+ }else if(op==='move')ok(!(botTurn&&rated),'Only the server plays rated bots',403)
  const times=clock(t,now)
+ if(calc&&t.base)times[side===1?0:1]-=calc.elapsed
  let outcome=null
  if(t.base&&Math.min(...times)<=0){outcome=finalScore(-side);t.reason='timeout'}
- else if(op==='move'){
+ else if(op==='move'||calc){
   ok(!online(g)||mine===side,'It is not your turn',403)
-  let info
-  if(g.mode==='bot'&&side===(t.black?1:-1)){
+  let info=calc?.info
+  if(botTurn&&!rated){
    const src=d.info||{},n=k=>Number.isFinite(src[k])?Math.round(Math.max(-1e9,Math.min(src[k],1e9))):0
    info=botProfile(t.budget).random?{version:'Random',bot:botProfile(t.budget).name,budget:t.budget,source:'client'}:
     {version:'Aster 1.0',bot:botProfile(t.budget).name,budget:t.budget,depth:n('depth'),score:n('score'),nodes:n('nodes'),ms:n('ms'),source:'client'}
   }
-  const r=step(unpack(t.p),d.m,t.keys,info);ok(r,'Illegal move',422)
-  t.p=pack(r.q);t.keys.push(r.k);t.events.push({...r.event,elapsed:Math.max(0,now-t.since)})
+  const r=step(unpack(t.p),calc?calc.move:d.m,t.keys,info);ok(r,'Illegal move',422)
+  if(!r.end){
+   const seen=await one('SELECT count(*) n FROM game_moves WHERE game=? AND position_key=?',g.id,r.k)
+   if(seen.n+t.keys.filter(k=>k===r.k).length>=2)r.end='threefold'
+  }
   if(t.base)times[side===1?0:1]+=t.inc*1000
+  event={...r.event,ply:r.q.ply,side,elapsed:calc?calc.elapsed:Math.max(0,now-(t.turnStart||t.since)),remaining:[...times],promotion:r.event.label.includes('=Q'),at:now}
+  summarize(t,event,side)
+  positionKey=r.k;t.p=pack(r.q)
+  t.turnStart=now
   if(t.offer!==side)t.offer=0
   if(r.end){outcome=finalScore(r.end==='checkmate'?side:0);t.reason=r.end}
  }else if(op==='resign'){
@@ -144,18 +260,30 @@ async function changeGame(c,d){
   t.offer=0
  }else if(op==='agree'&&g.mode==='local'){outcome=finalScore(0);t.reason='agreement'}
  else ok(false,'Invalid action')
- t.times=times.map(v=>Math.max(0,v));if(op==='move'||t.base)t.since=now
- if(outcome){t.since=0;t.finish=uid()}
- const batch=[stmt('UPDATE games SET state=?,rev=rev+1,phase=?,result=?,updated=? WHERE id=? AND rev=?',JSON.stringify(t),outcome?'done':'live',outcome,now,g.id,g.rev)]
- if(outcome&&g.mode==='rated'){
-  const w=await one('SELECT rating FROM users WHERE id=?',g.white),b=await one('SELECT rating FROM users WHERE id=?',g.black)
-  const delta=Math.round(32*((outcome==='1-0'?1:outcome==='0-1'?0:.5)-1/(1+10**((b.rating-w.rating)/400))))
+ t.times=times.map(v=>Math.max(0,v))
+ if(event||t.base)t.since=g.mode==='bot'&&rated&&hasBotTurn(t)?0:now
+ delete t.lease
+ t.nonce=uid()
+ if(outcome){t.since=0;t.finish=t.nonce}
+ const batch=[],fence=" AND EXISTS(SELECT 1 FROM games WHERE id=? AND json_extract(state,'$.nonce')=?)"
+ if(event){
+  const actor=botTurn?'bot:'+botProfile(t.budget).name:g.mode==='local'?'local:'+side:online(g)?(side===1?g.white:g.black):g.white
+  batch.push(stmt("INSERT INTO game_moves(game,ply,actor,elapsed,position_key,event) SELECT ?,?,?,?,?,? WHERE 1"+fence,g.id,t.p.ply,actor,event.elapsed,positionKey,JSON.stringify(event),g.id,t.nonce))
+ }
+ if(outcome&&rated){
+  const human=await one('SELECT rating FROM users WHERE id=?',g.white)
+  const other=g.mode==='bot'?{rating:t.botRating}:await one('SELECT rating FROM users WHERE id=?',g.black)
+  const black=g.mode==='bot'&&t.black
+  const score=outcome===finalScore(0)?.5:+(outcome===finalScore(black?-1:1))
+  const delta=Math.round(32*(score-1/(1+10**((other.rating-human.rating)/400))))
+  t.changes=g.mode==='bot'?(black?[0,delta]:[delta,0]):[delta,-delta]
   for(let [user,amount] of [[g.white,delta],[g.black,-delta]]){
-   const fence=" AND EXISTS(SELECT 1 FROM games WHERE id=? AND json_extract(state,'$.finish')=?)"
-   batch.push(stmt('INSERT INTO ratings(game,player,stamp,old,delta) SELECT ?,?,?,rating,? FROM users WHERE id=?'+fence,g.id,user,now,amount,user,g.id,t.finish))
-   batch.push(stmt('UPDATE users SET rating=rating+?,rated=rated+1 WHERE id=?'+fence,amount,user,g.id,t.finish))
+   if(!user)continue
+   batch.push(stmt('INSERT INTO ratings(game,player,stamp,old,delta) SELECT ?,?,?,rating,? FROM users WHERE id=?'+fence,g.id,user,now,amount,user,g.id,t.nonce))
+   batch.push(stmt('UPDATE users SET rating=rating+?,rated=rated+1 WHERE id=?'+fence,amount,user,g.id,t.nonce))
   }
  }
+ batch.unshift(stmt("UPDATE games SET state=?,rev=rev+1,phase=?,result=?,updated=? WHERE id=? AND rev=? AND phase='live'"+(calc?" AND json_extract(state,'$.lease.id')=?":''),JSON.stringify(t),outcome?'done':'live',outcome,now,g.id,g.rev,...(calc?[calc.lease]:[])))
  const res=await c.db.batch(batch)
  ok(res[0].meta.changes,'Another action arrived first',409)
  return view(c,g.id)

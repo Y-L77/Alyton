@@ -1,4 +1,5 @@
 import {diagram,initial,replay,coord,graph} from '/shared/rules.js'
+import {values} from '/material.js'
 import {icon,piece,scene,logo} from '/art.js'
 export function about(){
  return `<article class="reading"><div class="widepic">${scene()}</div><p class="kicker">The Alyton notebook</p>
@@ -38,7 +39,11 @@ export function rulesPage(){
  ]
  return `<article class="reading rules"><p class="kicker">How to play</p><h1>The rules</h1><p class="lead">Alyton is played on a 9 × 9 board. White goes first, and you make one move per turn. Your goal is checkmate.</p>
  <h2>Supply</h2><p>Friendly pieces are connected whenever either geometrically protects the other. A chain leading to your king or to a friendly piece a knight jump away from gold gives the whole chain supply. Pins and inactivity do not remove friendly links.</p><div class="ruleStatus"><p><i class="disc live"></i><b>Supplied</b><span>Can move, capture and give check.</span></p><p><i class="disc tired"></i><b>Reserve</b><span>A newly disconnected piece can capture on its next own turn and give check while its reserve lasts. The reserve expires after that turn unless it reconnects. Reserve does not supply other pieces.</span></p><p><i class="disc sleep"></i><b>Inactive</b><span>Can move to empty squares but cannot capture or give check. An eligible General can still swap with gold.</span></p></div>
- <h2>The pieces</h2><div class="rulePieces">${rows.map(([n,t,d])=>'<div>'+piece(n)+'<section><h3>'+t+'</h3><p>'+d+'</p></section></div>').join('')}</div>
+ <h2>The pieces</h2><div class="rulePieces">${rows.map(([n,t,d])=>'<div>'+piece(n)+'<section><h3>'+t+(values[n]?'<span class="pieceValue">'+values[n]+(values[n]===1?' point':' points')+'</span>':'')+'</h3><p>'+d+'</p></section></div>').join('')}</div>
+ <h2>Reading the material score</h2>
+ <p>Each player’s row shows the pieces they’ve captured. The signed number compares the material still on the board. If you trade a rook for a knight, you give up 5 points and take 2. From an even position, that leaves you at −3. Promoting a pawn to a queen adds 4 points.</p>
+ <p>These values are estimates. A queen’s shorter range makes 5 points a reasonable starting value alongside a rook. A pawn can retreat, rebuild a supply route and regain its double step on the home rank. Its 1 point is a baseline that can understate what it does for a particular position.</p>
+ <p>We need to analyze more games to refine these estimates and learn how much supply changes each piece’s value. Neither king nor the shared Golden Knight counts toward material. Checkmate wins regardless of the score.</p>
  <h2>Castling</h2><p>With both king and relevant original rook unmoved and all three squares between them clear, move the king from e to g or e to c. The rook crosses to f or d. Your king must be safe before, during and after the move. There is no en passant.</p>
  <h2>Ending the game</h2><p>Checkmate wins. Stalemate draws. A third identical full position automatically draws: the board, side to move, Golden Knight, reserves and castling rights must match. There is no fixed turn limit.</p><a class="primary" href="#play">Play vs bot</a></article>`
 }

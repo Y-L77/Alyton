@@ -22,13 +22,13 @@ My starting point is mathematics rather than a collection of novel rules. I inte
 
 ## Current candidate · Golden Knight v0.5
 
-[Open the private alpha](https://alyton.outgoingcargo65.chatgpt.site) · [Application source](alpha/) · [Rules and project context](alpha/CONTEXT.md) · [Verification](alpha/VERIFICATION.md) · [Operations](alpha/OPERATIONS.md)
+[Open the private Site](https://alyton.outgoingcargo65.chatgpt.site) · [Application source](alpha/) · [Rules and project context](alpha/CONTEXT.md) · [Verification](alpha/VERIFICATION.md) · [Operations](alpha/OPERATIONS.md)
 
 [Golden Knight v0.5](alpha/CONTEXT.md) adds castling to [the original v0.4 game](prototypes/golden-knight-v04/index.html). Move the king from e to g or c to send the rook from i to f or a to d. The shared rules module includes remaining castling rights, reserves, placement, the shared square and the side to move in the repetition key. The third occurrence draws automatically unless checkmate or stalemate ends the game first. There is no fixed turn cap. Existing v0.4 games retain their original rules.
 
 Thin lines show the complete supply network. Select a piece to trace a shortest path in green. The tenth lesson covers castling.
 
-The alpha adds server-authoritative games, profiles, invitations, a rating pool, an independent computer player, interactive lessons, analysis, opt-in study export and owner tools. Its deployment is deliberately owner-only. Do not make the source repository or its research assets public. The deployment workflow accepts only the separate Site checkout, whose tested source is mirrored in `alpha/`. The website never serves this repository.
+The [multiplayer beta candidate](alpha/) adds multi-clock matchmaking, rated bot play, an event ledger and a leaderboard to the existing Site. The [verification record](alpha/VERIFICATION.md) distinguishes tested source from hosted availability. Keep the deployment owner-only until explicit authorization. See the [database notes](alpha/DATABASE.md) and [operating manual](alpha/OPERATIONS.md). Never serve this repository as a static root.
 
 From `alpha/`, run `node scripts/build.mjs`, then `node scripts/local.mjs`. Test v0.5 and check v0.4 compatibility against the private reference with `node tests/rules.mjs ../../prototypes/golden-knight-v04/reference.cjs`. The original prototype, controls and earlier findings are retained below.
 
