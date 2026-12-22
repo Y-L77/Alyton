@@ -1,4 +1,4 @@
-import {botProfile,BOTS} from '../shared/bots.js'
+import {botProfile,BOTS,LADDER,botFor} from '../shared/bots.js'
 function totals(rows,id){
  const out={games:0,wins:0,draws:0,losses:0,jumps:0,swaps:0,regained:0,cut:0,live:0,total:0,plies:0,repeats:0,clocks:{},days:{},longest:0}
  for(let row of rows){
@@ -10,6 +10,8 @@ function totals(rows,id){
   if(a?.total){out.jumps+=a.jump;out.swaps+=a.swap;out.regained+=a.gain;out.cut=Math.max(out.cut,a.cut);out.live+=a.live;out.total+=a.total}
   out.games++;out.plies+=n;out.longest=Math.max(n,out.longest)
   const result=row.result===finalScore(0)?'draws':row.result===finalScore(side)?'wins':'losses'
+  const split=(out.breakdown??={})[family]??={wins:0,losses:0,draws:0}
+  split[result]++
   out[result]++;out.repeats+=+(t.reason==='threefold')
   const tag=t.base?t.base/60+'+'+t.inc:'Untimed'
   const day=new Date(row.updated).toISOString().slice(0,10)
@@ -26,7 +28,7 @@ async function shelf(c,before){
  const rows=await c.many("SELECT g.*,a.name AS w,b.name AS k FROM games g LEFT JOIN users a ON g.white=a.id LEFT JOIN users b ON g.black=b.id WHERE (white=? OR black=? OR (target=? AND phase='wait')) AND phase IN ('wait','live','done') AND g.updated<? ORDER BY g.updated DESC LIMIT 41",c.id,c.id,c.id,before||Number.MAX_SAFE_INTEGER)
  const rowsOut=rows.slice(0,40).map(g=>{
   let t=JSON.parse(g.state)
-  return {id:g.id,mode:g.mode,phase:g.phase,invited:g.target===c.id,name:g.mode==='bot'?botProfile(t.budget).name:g.mode==='local'?'Pass & play':(g.white===c.id?g.k:g.w)||'Open seat',stamp:g.updated,score:g.result,reason:t.reason,n:t.p.ply,rated:isRated(g,t),base:t.base,inc:t.inc}
+  return {id:g.id,mode:g.mode,phase:g.phase,invited:g.target===c.id,name:g.mode==='bot'?botFor(t).name:g.mode==='local'?'Pass & play':(g.white===c.id?g.k:g.w)||'Open seat',stamp:g.updated,score:g.result,reason:t.reason,n:t.p.ply,rated:isRated(g,t),base:t.base,inc:t.inc}
  })
  const friends=await c.many("SELECT u.name,u.avatar,f.accepted,f.sender=? AS sent FROM friends f JOIN users u ON u.id=CASE WHEN f.sender=? THEN f.recipient ELSE f.sender END WHERE (sender=? OR recipient=?) AND NOT u.suspended",c.id,c.id,c.id,c.id)
  return {games:rowsOut,more:rows.length>40,friends}
@@ -37,10 +39,11 @@ async function statistics(c,name){
  let rows=await c.many("SELECT white,black,state,mode,result,updated,phase FROM games WHERE (white=? OR black=?) AND phase='done' AND mode<>'local' ORDER BY updated DESC LIMIT 100",u.id,u.id)
  let hist=await c.many('SELECT stamp,old,delta FROM ratings WHERE player=? ORDER BY stamp DESC LIMIT 100',u.id)
  const {id,...visible}=profile(u)
- const matches=await c.many(`SELECT g.id,g.mode,g.result,g.updated,json_extract(g.state,'$.budget') budget,
+ const matches=await c.many(`SELECT g.id,g.mode,g.result,g.updated,json_extract(g.state,'$.botId') botId,json_extract(g.state,'$.budget') budget,
   json_extract(g.state,'$.reason') reason,r.delta FROM games g LEFT JOIN ratings r ON r.game=g.id AND r.player=?
   WHERE (g.white=? OR g.black=?) AND phase='done' AND (observe=1 OR ? IN (g.white,g.black)) ORDER BY updated DESC LIMIT 15`,u.id,u.id,u.id,c.id)
- return {profile:visible,own:c.id===id,matches,stats:totals(rows,u.id),history:hist.reverse()}
+ const resets=await c.many('SELECT stamp,previous,games FROM rating_resets WHERE player=? ORDER BY stamp DESC LIMIT 10',u.id)
+ return {profile:visible,own:c.id===id,matches,stats:totals(rows,u.id),history:hist.reverse(),resets}
 }
 async function standings(c,d){
  const offset=Math.max(0,Math.trunc(Number(d.offset)||0))
@@ -58,12 +61,15 @@ async function dashboard(c){
  const groups=await c.many(`SELECT CASE WHEN mode='bot' THEN 'bot' WHEN mode='local' THEN 'local' ELSE 'human' END kind,
  CASE WHEN mode='bot' THEN json_extract(state,'$.budget') END budget,
  (mode='rated' OR coalesce(json_extract(state,'$.rated'),0)) rated,
+ json_extract(state,'$.botId') botId,json_extract(state,'$.policy') policy,
  count(*) n,avg(json_extract(state,'$.p.ply')) length,
  sum(result='½-½') draws,sum(result=CASE WHEN mode='bot' AND json_extract(state,'$.black') THEN '0-1' ELSE '1-0' END) wins
- FROM games WHERE phase='done' GROUP BY kind,budget,3`)
+ FROM games WHERE phase='done' GROUP BY kind,budget,3,4,5`)
  return {
   config:await options(c),groups,
-  reports:await c.many('SELECT id,body,done,stamp FROM reports ORDER BY done,stamp DESC LIMIT 40'),
+  messages:(await c.one("SELECT count(*) n FROM match_chat WHERE stamp>?",c.now-chatTTL)).n,
+  founders:(await c.one("SELECT count(*) n FROM users WHERE founder>0")).n,
+  reports:await c.many('SELECT r.id,r.body,r.done,r.stamp,u.name reportedName FROM reports r LEFT JOIN users u ON r.reported=u.id WHERE r.stamp>? ORDER BY r.done,r.stamp DESC LIMIT 40',c.now-7776000000),
   players:(await c.one("SELECT count(*) n FROM users WHERE principal LIKE 'm%'")).n,
   games:await c.one(`SELECT count(*) total,count(*) FILTER(WHERE phase='done') done,count(*) FILTER(WHERE phase='live') live,
    count(*) FILTER(WHERE mode IN ('casual','rated') AND phase='wait') waiting,
@@ -80,7 +86,7 @@ async function dashboard(c){
 async function findRecords(c,d){
  const q=clean(d.query)
  const rows=await c.many(`SELECT g.id,g.mode,g.phase,g.result,g.updated,a.name host,b.name opponent,
-  json_extract(state,'$.budget') budget,json_extract(state,'$.p.ply') plies,json_extract(state,'$.reason') reason
+  json_extract(state,'$.botId') botId,json_extract(state,'$.budget') budget,json_extract(state,'$.p.ply') plies,json_extract(state,'$.reason') reason
   FROM games g LEFT JOIN users a ON a.id=g.white LEFT JOIN users b ON b.id=g.black
   WHERE phase IN ('wait','live','done') AND (?='' OR g.id=? OR a.name=? OR b.name=?) ORDER BY g.updated DESC LIMIT 50`,q,q,q,q)
  const history=await c.many('SELECT stamp,old,delta FROM ratings JOIN users ON users.id=player WHERE users.name=? ORDER BY stamp DESC LIMIT 100',q)
@@ -98,19 +104,21 @@ async function exportPage(c,d){
  const t=JSON.parse(g.state),offset=g.id===cursor?after:0,events=await movePage(c,g,t,offset)
  const alias=x=>hash(c.id+':'+token+':'+x)
  const records=[{game:await alias(g.id),rule:t.rule,start:pack(initial(t.rule)),mode:g.mode,rated:isRated(g,t),
-  first:await alias(g.white),second:g.black?await alias(g.black):botProfile(t.budget).name,humanBlack:g.mode==='bot'&&t.black,
+  first:await alias(g.white),second:g.black?await alias(g.black):botFor(t).name,humanBlack:g.mode==='bot'&&t.black,
+  season:t.season??null,botId:g.mode==='bot'?botFor(t).id:null,policy:t.policy??null,spec:t.spec??null,ratingPolicy:t.ratingPolicy??null,fallback:!!t.fallback,
   ratings:t.seats?.map(x=>x?.rating),changes:t.changes,engine:t.engine,budget:g.mode==='bot'?t.budget:null,
   seconds:t.base,increment:t.inc,offset,events:events.map(({at,...e})=>e),score:g.result,reason:t.reason,plies:t.p.ply}]
  return {format:'alyton-research/2',records,next:{cursor:g.id,token,after:offset+events.length<t.p.ply?offset+events.length:0}}
 }
 async function administration(c,op,d){
  ok(c.admin,'Owner access required',403)
+ if(op==='season'||op==='founders')return manageSeason(c,op,d)
  if(op==='admin')return dashboard(c)
  if(op==='find')return findRecords(c,d)
  if(op==='export')return exportPage(c,d)
  if(op==='probe'){
-  const p=initial(),b=botProfile(d.budget)
-  const {info}=await computer(p,[key(p)],b.budget)
+  const p=initial(),b=botProfile(d.budget,d.botId)
+  const {info}=await computer(p,[key(p)],b.budget,b)
   return info
  }
  if(op==='reset'){
@@ -118,7 +126,7 @@ async function administration(c,op,d){
   ok(u&&d.confirm==='RESET '+d.name,'Confirm with RESET followed by the handle.')
   const [r]=await c.db.batch([
    c.stmt("INSERT INTO rating_resets SELECT id,?,rating,rated FROM users WHERE id=? AND NOT EXISTS("+occupied+")",c.now,u.id,u.id,u.id),
-   c.stmt("UPDATE users SET rating=1500,rated=0,reset_at=? WHERE id=? AND EXISTS(SELECT 1 FROM rating_resets WHERE player=? AND stamp=?)",c.now,u.id,u.id,c.now)
+   c.stmt("UPDATE users SET rating=200,rated=0,reset_at=? WHERE id=? AND EXISTS(SELECT 1 FROM rating_resets WHERE player=? AND stamp=?)",c.now,u.id,u.id,c.now)
   ])
   ok(r.meta.changes,'Finish the active game or queue first.',409)
   return {ok:true}
@@ -127,21 +135,31 @@ async function administration(c,op,d){
  else if(op==='moderate'){
   const u=await c.one('SELECT * FROM users WHERE name=?',clean(d.name));ok(u&&u.id!==c.id,'Unknown player or own account')
   if(d.action==='rename')await c.run("UPDATE users SET name=?,bio='',avatar='moon' WHERE id=?",'player_'+uid().slice(0,12),u.id)
-  else await c.run('UPDATE users SET suspended=? WHERE id=?',+(d.action==='suspend'),u.id)
+  else if(['silence','unsilence'].includes(d.action))await c.run('UPDATE users SET silenced=? WHERE id=?',+(d.action==='silence'),u.id)
+  else if(['suspend','restore'].includes(d.action))await c.run('UPDATE users SET suspended=? WHERE id=?',+(d.action==='suspend'),u.id)
+  else ok(false,'Unknown moderation action')
  }else if(op==='configure'||op==='calibrate'){
   const a=await options(c)
   if(op==='calibrate'){
    ok(d.confirm==='CALIBRATE','Type CALIBRATE to confirm.')
-   for(const {name} of BOTS){
+   for(const {name} of LADDER){
+    if(d[name]===undefined)continue
     const n=d[name]
-    ok(Number.isSafeInteger(n)&&n>=0&&n<=4000,'Use an integer Elo from 0 to 4000.')
+    ok(Number.isSafeInteger(n)&&n>=100&&n<=4000,'Use an integer Elo from 100 to 4000.')
     a.bots[name]=n
    }
-  }else{a.online=d.online===true;a.rated=d.rated===true}
+  }else{
+   a.online=d.online===true;a.rated=d.rated===true
+   for(const [k,min,max] of [['wait',5,90],['spread',0,4000]])if(d[k]!=null){
+    ok(Number.isInteger(d[k])&&d[k]>=min&&d[k]<=max,'Invalid queue setting')
+    a[k]=d[k]
+   }
+  }
   const value=JSON.stringify({...a,version:a.version+1})
   await c.db.batch([c.stmt('INSERT INTO config VALUES(?,?,?)',uid(),value,c.now),c.stmt("INSERT OR REPLACE INTO config VALUES('active',?,?)",value,c.now)])
  }else if(op==='prune'){
   await c.db.batch([
+   c.stmt('DELETE FROM match_chat WHERE stamp<=?',c.now-chatTTL),
    c.stmt('DELETE FROM limits WHERE untiltime<?',c.now),
    c.stmt('DELETE FROM reports WHERE stamp<?',c.now-7776000000),
    c.stmt("DELETE FROM games WHERE phase IN ('wait','paired','cancelled') AND updated<?",c.now-86400000),
@@ -169,18 +187,20 @@ async function api(req,env){
   const d=verb==='POST'?await bodyOf(req):Object.fromEntries(url.searchParams)
   if(verb==='GET'&&path==='me'){
    if(c.u&&c.now-c.u.updated>86400000)await c.run('UPDATE users SET updated=? WHERE id=?',c.now,c.id)
-   return answer({bots:(await options(c)).bots,canReturn:c.canReturn,member:c.member,admin:c.admin,user:c.u?{...profile(c.u),prefs:JSON.parse(c.u.prefs),consent:!!c.u.consent}:null})
+   const {bots,season,wait,spread}=await options(c)
+   return answer({bots,season,wait,spread,chatOff:!!c.u?.chat_off,silenced:!!c.u?.silenced,canReturn:c.canReturn,member:c.member,admin:c.admin,user:c.u?{...profile(c.u),prefs:JSON.parse(c.u.prefs),consent:!!c.u.consent}:null})
   }
   if(verb==='POST'&&path==='register'){await throttle(c,c.principal,10);return answer(await edit(c,path,d))}
   ok(c.u,'Choose a handle to play',401)
   if(verb==='GET'&&path==='standings')return answer(await standings(c,d))
   if(verb==='GET'&&path==='moves')return answer(await historyPage(c,d))
-  if(verb==='GET'&&path==='game')return answer(await view(c,clean(d.id),d.rev==null?undefined:Number(d.rev)))
+  if(verb==='GET'&&path==='game')return answer(await pollTable(c,d))
   if(verb==='GET'&&path==='shelf')return answer(await shelf(c,Number(d.before)))
   if(verb==='GET'&&path==='stats')return answer(await statistics(c,clean(d.name)))
   if(verb==='GET'&&path==='admin')return answer(await administration(c,path,d))
   ok(verb==='POST','Unknown request',404)
   await throttle(c,c.id,path==='act'?180:100)
+  if(path==='chat')return answer(await chatAction(c,d))
   if(path==='create'){await throttle(c,'create'+c.id,24);return answer(await createGame(c,d))}
   if(path==='act')return answer(await changeGame(c,d))
   if(path==='report'){

@@ -69,6 +69,8 @@ export function search(p,keys,options={}){
   let current=quiet?staticScore:-Infinity,line=[],has=false,pref=tt.get(k)
   if(pref!==undefined)hits++
   let moves=candidates(p,g)
+  if(h===0&&options.only!=null)moves=moves.filter(m=>m===options.only)
+  if(h===0&&options.exclude!=null)moves=moves.filter(m=>m!==options.exclude)
   if(d>0||qleft>0)moves=moves.map(m=>[m,order(p,m,pref,h)]).sort((a,b)=>b[1]-a[1]).map(t=>t[0])
   for(const m of moves){
    const [child,cg]=after(p,m,g)
@@ -105,6 +107,7 @@ export function search(p,keys,options={}){
   try{
    const result=solve(p,g,K,d,-Infinity,Infinity,0,options.q??2)
    value=result[0];pv=result[1];depth=d;best=pv[0]??-1
+   options.trace?.push({score:value,pv,depth})
    if(best<0||Math.abs(value)>99000)break
   }catch(e){if(e!==abort)throw e;break}
  }

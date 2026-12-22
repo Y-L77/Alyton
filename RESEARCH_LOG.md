@@ -294,3 +294,11 @@ The [independent GitHub check](https://github.com/Y-L77/Alyton/actions/runs/5074
 Sites version 7 deployed from Site commit `401f116353fe2e705af4d0c9643acf8693e3c43d`. The 39 release files matched the private application tree at `235be55` after line-ending normalization. The rules, API, engine, queue, storage and both Chrome suites passed again on Windows. Production retained the existing DB binding. The new move and reset tables were visible and all prior account and game record IDs were present after migration. Access remained owner-only.
 
 The hosted sign-in gate was verified. The test browser had no authenticated owner session, so the hosted dashboard, server search timing and live cross-account pairing remain unverified. Check those before expanding access. No player study was run.
+
+## 21 December 2026 · Season Zero candidate (v0.6)
+
+Prepared a matching source snapshot and archive for Sites version 8, source 0dd9fd249bd974b098fa5230c4dd8d18bd11f2c8. This is a save-only checkpoint. The public v0.5 deployment and production database were left unchanged pending approval. The versioned rules and pre-existing migrations are unchanged. The candidate adds provisional rating policies, persistent bot profiles, human-first fallback, participant chat, optional founding awards, season checkpoints and on-demand local Game Review.
+
+Synthetic testing rejected a stochastic Beta-0 design that underperformed Beta. A two-search mixture reduced average capped move loss from 67.1 for Beta to 29.9 for Beta-4 on 20 fresh seeded positions under a shallow shared-engine reference. Gamma and its variants were indistinguishable on the initial 12-position metric. These are tuning observations. They do not calibrate ratings, establish engine resistance or validate move labels. The 16-position quick/deep sample produced no exceptional awards. No human study ran and no match chat enters exports.
+
+See [release report](alpha/SEASON_ZERO.md), [synthetic observations](alpha/tests/season-sample.json), [verification](alpha/VERIFICATION.md), [database](alpha/DATABASE.md) and [operations](alpha/OPERATIONS.md). Hosted CPU limits, real cross-account smoke tests and a verified recovery point remain launch concerns.

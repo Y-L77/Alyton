@@ -1,6 +1,8 @@
-# D1 operations and record format · v0.5 beta
+# D1 operations and record format · v0.6
 
-The production binding stays `DB`. The existing `0000_alpha.sql` is immutable. Apply `0001_beta.sql` once through Sites with the source archive. It adds two defaulted user columns, two tables and indexes. It contains no user mutations or seed data. A new development database runs both in name order. Never run the test server against a production copy.
+Keep the existing DB binding. Leave 0000_alpha.sql and 0001_beta.sql unchanged. Sites should apply drizzle/0002_season.sql once with the approved release. A fresh development database applies all three in filename order. Use a synthetic database for tests. Do not point local tools at production.
+
+The upgrade contains no data updates, table rebuilds, identity changes or rating resets. The old SQL default of 1500 remains for compatibility. Both application insert paths explicitly supply 200. Never bulk insert members relying on the old default.
 
 ## Identity and provenance
 
@@ -17,6 +19,11 @@ The production binding stays `DB`. The existing `0000_alpha.sql` is immutable. A
 | ratings | One immutable (game, player) settlement with stamp, old Elo and signed delta. Postgame Elo equals their sum. Bot Elo stays fixed in the seat snapshot. |
 | rating_resets | Old Elo and game count by player and timestamp. users.reset_at marks the current leaderboard period. The historical rating series survives a reset. |
 | config | Current settings under active plus prior saved settings under unique keys. Initial defaults live in shared/bots.js. Changes apply to future assignments. |
+| users.founder | Permanent award timestamp or 0. A past registration cutoff and owner confirmation are required. |
+| users.chat_off, silenced | User preference and separate moderation restriction. Both default to 0. |
+| season_changes | Unique season number and timestamp. No rows means Season Zero. A successful season change checkpoints all members into rating_resets in the same batch. |
+| match_chat | Global sequence, game and sender foreign keys, server timestamp and plain text. Cascading deletion for sender or game. Indexes on game/sequence and expiration timestamp. |
+| reports.reported, message_seq | Nullable for older reports. A unique author/sequence pair prevents duplicate message reports. The message itself is copied server-side so later chat expiry cannot erase the report. |
 | friends, reports, limits | Private requests, operator inbox and expiring counters respectively. |
 
 Seat snapshots are in board order. Names and pre-game ratings are retained in the internal record. Deletion removes the snapshots from shared tables and suppresses observer and research access. Use ratings for historical human changes. Existing games may lack snapshots, a separate start time or complete diagnostics. Never infer historical Elo from a current profile.
@@ -36,3 +43,11 @@ The current position and the move append share one D1 batch. A conditional revis
 Operational game records and eligible research records have different uses. The latter require an eligible game flag, completion within 90 days, and every human's current permission dating from no later than ticket creation. Local and guest play are excluded. Withdrawal sets affected game flags to zero. Opting back in cannot requalify them. The private owner endpoint checks eligibility on each page.
 
 The version 2 export contains one record per game segment, at most 128 events each. Group by pseudonymous game key and order by offset. first is the human for bot games and White for human games. humanBlack specifies the bot orientation. An export's participant aliases do not carry over to the next download. CSV encodes nested data as quoted JSON. Absolute move timestamps, user IDs, names, sign-in data and profile information are excluded. Exact games and ratings can remain identifying. Restrict all copies. Eligibility alone does not authorize a study.
+
+## Season fields and compatibility
+
+New competitive state includes season, the waiting ticket’s wait and spread when applicable, seat snapshots, fallback status and a ratingPolicy at settlement with k, prior24h and floor. A bot game includes botId, botRating, engine, budget, policy, spec and configuration revision. A profile's numeric target in spec is the value at assignment. It remains fixed during play. Older games without an ID use the original 250, 1000, 3500 or 8000 ms keys. Never infer historical bot Elo by looking up the current calibration.
+
+The move actor key for new automated turns is bot followed by the permanent ID. Engine diagnostics distinguish server from client and record the move policy where available. Random decisions need no search depth. Recorded actions are sufficient for replay even for random choices. Re-running a stochastic search does not reproduce its draw.
+
+Research format alyton-research/2 adds optional season, botId, policy, spec, ratingPolicy and fallback fields. The configuration contains public engine settings only. Match chat, reports, chat preferences, founder timestamps and review output never enter the exporter. Expired chat stops appearing at 24 hours. Writes remove up to 100 expired rows and operator cleanup clears any backlog. The report inbox excludes items older than 90 days. Cleanup removes those rows. Deletion removes the sender's chat and reports involving that member, plus the existing identity cleanup. Other participants’ records remain subject to normal retention.

@@ -1,6 +1,6 @@
-# Alyton • Golden Knight 0.5
+# Alyton v0.6 · Season Zero
 
-A nine-file strategy game created and directed by Yipeng Lu (lunai). Private multiplayer beta candidate, 21 December 2026. The goal is to investigate strong move selection in a game people enjoy. No computational hardness, balance, human advantage or engine strength claim follows from this release.
+A nine-file strategy game created and directed by Yipeng Lu (lunai). Public beta release candidate, awaiting approval, 21 December 2026. The goal is to investigate strong move selection in a game people enjoy. No computational hardness, balance, human advantage or engine strength claim follows from this release.
 
 ## Castling and supply
 
@@ -43,6 +43,7 @@ Visit http://127.0.0.1:4196. The development adapter persists to local.sqlite. P
     node tests/rules.mjs ../../prototypes/golden-knight-v04/reference.cjs
     node tests/browser.mjs
     node tests/beta.mjs
+    node tests/season-browser.mjs
     node tests/multiplayer.mjs
     node scripts/simulate.mjs 2 250 60
 
@@ -64,8 +65,12 @@ The source is separate from the private research record. Never use a research re
 
 Home is the default route. Vs bot is the primary play mode; local two-player is still available. Rules is a direct reference. Multiplayer is available to registered players. Ranks lists public profiles with rated results. Existing table links can still be opened. The client previews legal moves immediately and reconciles them against the authoritative response; rejection restores the confirmed state. The board reuses square nodes and caches per-position selected-piece legality. Run the revised browser regression suite before publication. The mirrored source alone does not update the hosted Site.
 
-## Multiplayer beta
+## Season Zero
 
-Sign in through Sites and choose a public handle. Guests can play unrated bots. Select multiple time controls for one human queue, or create a private challenge. If the search reaches 20 seconds, the next poll selects a closest-rated bot and a random selected control. The rated setting carries over. A signed-in player may also select a bot directly and enable Rated. Elo starts at 1500 with K = 32. The first ten rated games establish the initial rating. Beta ratings can be recalibrated.
+Sign in through Sites and choose a public handle. Guests can play unrated bots. Choose several clocks for a single matchmaking ticket, or invite a friend. The server prioritizes a compatible human. After 20 seconds by default, a waiting player gets a nearby bot and a random selected clock on their next poll. Rated play carries over. Vs Bot still offers four choices. Delta is practice only.
+
+New players start at 200 with a provisional floor of 100. Previous Elo stays intact. Human and bot games share a rating and have separate statistics. Bot targets and the first ten rated games are provisional. See the [release report](SEASON_ZERO.md) for rating weights, trial results and limitations.
+
+Use Match chat during a two-player game. Mute the current table, disable chat across your account, or report a single message. In Games choose Game Review for a completed game with moves. The browser runs Aster locally on demand. Click the plot, use arrow keys or choose a move to compare lines. Pause while analysis runs or try deep review after the quick pass. The homepage Discord icon opens the community invite in a separate tab.
 
 [Database and replay format](DATABASE.md) · [Owner operations](OPERATIONS.md) · [Test evidence](VERIFICATION.md). Use Node 22.14+ for the local adapter. The beta API suite includes a real 20-second wait. The multiplayer browser suite opens two isolated Chrome contexts. Hosting the beta still requires the private Sites packaging and deployment workflow.

@@ -1,4 +1,27 @@
-# Multiplayer beta candidate · 21 December 2026
+# Season Zero verification · 21 December 2026
+
+The release candidate was exercised locally with Node 22.14, SQLite, a bundled Worker, Chrome and synthetic credentials. All current suites below passed. No test used production accounts, production chat or research records.
+
+| Command from alpha | Result |
+| --- | --- |
+| npm test | Build, rules, API, engine and Season Zero integration tests passed. Opening perft 32 / 988 / 32,027. |
+| node tests/rules.mjs ../../prototypes/golden-knight-v04/reference.cjs | Reference comparison, seed 745821. All 8,782 states matched, including 855 jumps, 881 swaps, 377 captures and 3,797 states with fatigue. |
+| node tests/beta.mjs | Real 20-second fallback, concurrent queue attempts, multi-clock matching, stale actions, server-only rated moves, duplicate settlement prevention, consent and deletion passed. The 312-ply game used 312 move rows. Replayed end key matched. |
+| node tests/season.mjs | Populated v0.5 schema upgrade, settings, two-sided spread, human priority, custom deadline, profile snapshot, rated Delta rejection, legacy lookup, spectator and outsider denial, escaped input, mute and send controls, report ownership, TTL, rating floor, repeated games, founder award, checkpoint and restricted search passed. |
+| npm run test:browser | Three Chromium suites. Navigation, board controls, rollback, supply, annotations, clocks, isolated members, queue, reconnection, cancellation, admin restriction, profile and leaderboard passed. The new suite covers the Discord destination, four direct bots, Delta, escaped chat, report, mute, disable, reload, completed-only review, v0.5-shaped history, quick/deep workers, replay, scrubbing, alternative highlighting when offered, pause, resume and cache. |
+| node scripts/season-probe.mjs | All 15 eligible profiles returned a server decision in the test adapter. No games were created. |
+| npm run validate | Packaged ES module exposes default.fetch. |
+| node scripts/season-lab.mjs 12 3 and node scripts/review-lab.mjs | See [measurements](tests/season-sample.json) and [interpretation](SEASON_ZERO.md). |
+
+An early browser test used the lower player's name to infer color. Both players see their own name there. That caused a timeout when the first session was Black. The two suites now read the color label. Subsequent runs passed. The chat preference test also originally expected an empty list when chat was disabled. That response intentionally omits the field.
+
+Two repeated four-ply reviews took 360–623 ms for quick and 4,561–5,059 ms for deep in the desktop viewport. At 360 CSS pixels those ranges were 215–356 ms and 4,706–5,089 ms. These are click-to-completion samples, including an intentional pause and resume in deep mode. The touch viewport used the same computer. They do not measure phone CPU speed.
+
+This does not verify real Sites identity exchange, the pending live migration, actual managed CPU limits, live cross-account messaging, hosted concurrency or a physical phone. The user-facing preview could not open through the desktop handoff. Local Chrome still rendered and tested the built application.
+
+---
+
+## Historical v0.5 multiplayer beta candidate · 21 December 2026
 
 All results below refer to the local Worker build with SQLite and simulated identities. No production player records were used for tests.
 

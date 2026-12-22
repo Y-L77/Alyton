@@ -2,7 +2,7 @@ const uid=()=>crypto.randomUUID()
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),v=>v.toString(16).padStart(2,'0')).join('')
 const ok=(v,msg,status=400)=>{if(!v)throw Object.assign(new Error(msg),{status})}
 const clean=(s,n=64)=>String(s??'').normalize('NFC').replace(/[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g,' ').trim().slice(0,n)
-const profile=u=>({id:u.id,name:u.name,avatar:u.avatar,bio:u.bio,hidden:!!u.hidden,rating:u.rating,rated:u.rated,created:u.created})
+const profile=u=>({founder:!!u.founder,id:u.id,name:u.name,avatar:u.avatar,bio:u.bio,hidden:!!u.hidden,rating:u.rating,rated:u.rated,created:u.created})
 const username=s=>{ok(typeof s==='string'&&/^[A-Za-z][A-Za-z0-9_]{2,19}$/.test(s)&&!(/^(guest_|alpha$|beta$|gamma$|delta$|admin|system|deleted_|alyton$)/i.test(s)),'Choose 3–20 letters, numbers or underscores. Start with a letter.');return s}
 async function bodyOf(req){
  ok(req.headers.get('content-type')?.split(';')[0]==='application/json','Use JSON',415)
@@ -38,7 +38,7 @@ async function identify(req,env,c){
  if(!u&&!hostId){
   await throttle(c,'guest'+await hash(req.headers.get('cf-connecting-ip')||'dev'),100)
   const id=uid()
-  await c.run('INSERT OR IGNORE INTO users(id,principal,name,created,updated) VALUES(?,?,?,?,?)',id,c.principal,'guest_'+id.slice(0,8),c.now,c.now)
+  await c.run('INSERT OR IGNORE INTO users(id,principal,name,created,updated,rating) VALUES(?,?,?,?,?,200)',id,c.principal,'guest_'+id.slice(0,8),c.now,c.now)
   u=await find()
  }
  ok(!u?.suspended,'This account is unavailable.',403)
@@ -59,7 +59,7 @@ async function edit(c,path,d){
   ok(c.member&&!u,'Sign in with a new account first.',403)
   ok(d.terms===true,'Accept the Terms and acknowledge the Privacy Notice to register.')
   let name=username(d.name)
-  const result=await run('INSERT OR IGNORE INTO users(id,principal,name,created,updated,prefs,terms,consent) VALUES(?,?,?,?,?,?,?,?)',uid(),c.principal,name,now,now,JSON.stringify(preferences(d.prefs)),now,d.allow===true?now:0)
+  const result=await run('INSERT OR IGNORE INTO users(id,principal,name,created,updated,prefs,terms,consent,rating) VALUES(?,?,?,?,?,?,?,?,200)',uid(),c.principal,name,now,now,JSON.stringify(preferences(d.prefs)),now,d.allow===true?now:0)
   ok(result.meta.changes,'Handle already taken',409);return {ok:true}
  }
  if(path==='settings'){
@@ -87,7 +87,7 @@ async function edit(c,path,d){
     ['DELETE FROM rating_resets WHERE player=?',id],
     ["UPDATE games SET state=json_remove(state,'$.seats') WHERE (white=? OR black=?)",id,id],
     ['DELETE FROM friends WHERE sender=? OR recipient=?',id,id],
-    ['DELETE FROM reports WHERE author=?',id],
+    ['DELETE FROM reports WHERE (author=? OR reported=?)',id,id],
     ["DELETE FROM games WHERE (white=? OR black=? OR target=?) AND (phase='wait' OR mode IN ('local','bot'))",id,id,id],
     ['UPDATE games SET consent=0,observe=0 WHERE (white=? OR black=?)',id,id],
     ['DELETE FROM ratings WHERE player=?',id]

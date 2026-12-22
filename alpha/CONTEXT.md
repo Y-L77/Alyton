@@ -44,10 +44,18 @@ Owner requested a separate homepage, crisp board response, Vs bot, a direct rule
 The Show supply lines switch and Annotate button live beside the board controls. web/gestures.js owns pointer capture, cancellation, a floating drag image and private per-position drawings. Preserve the separation between visual annotations and the authoritative game history. The persistent board DOM still handles selection, optimistic previews and rollback. Saved bot tables resolve by their existing budget. No schema change is required.
 
 
-## 21 December 2026 · multiplayer beta candidate
+## 21 December 2026 · v0.5 history (superseded settings)
 
 The earlier Coming Soon navigation has been superseded. Keep the established homepage, board, captured-material estimates, rules reference, themes and credits. Multiplayer offers rated or casual queues and private invitations. Each ticket selects one or more clocks. A server claim chooses a shared control. At 20 seconds a still-waiting ticket becomes a nearest-Elo bot table on its next poll. Equal distances are broken randomly, including the 1500 start between Gamma and Delta. Ranks includes visible rated profiles.
 
 Keep the server engine adapter separate from the shared rules. The build adds cooperative yields to the same Aster search to let Worker time advance. Rated bot games accept only a request to think. Unrated practice continues in a browser worker. Ratings 100/400/1000/2000 are initial matchmaking assumptions for Alpha/Beta/Gamma/Delta. No playing strength, fairness or complexity inference follows.
 
 Registration separates the terms acknowledgement from the unchecked research option. Do not recruit study participants, run a formal study, publish data or change Site access. See DATABASE.md and OPERATIONS.md for record interpretation and release checks.
+
+## 21 December 2026 · Season Zero release candidate
+
+See [SEASON_ZERO.md](SEASON_ZERO.md) for current behavior. Platform 0.6 retains Golden Knight 0.5, the legacy 0.4 replayer, existing auth, source, D1 and audience. Production remains on the prior public build until the owner approves publishing this candidate. Keep the private repository private.
+
+New member Elo 200, floor 100. The 15 matchmaking targets range from Alpha to Gamma-4. Delta stays available for practice and historical replay. Profile IDs supersede budget lookup on new records. Aster 1.0 remains the engine. The policy is versioned separately. The server owns rated decisions. The review worker is advisory and runs only on request for completed tables. Its output is neither a rating input nor a research label.
+
+Match chat shares the game poll but never the move ledger or exports. UI toggles, sample scripts and local fixtures are separate from server authorization. Do not publish calibration claims from synthetic positions, assume hosted CPU capacity from local runs, assign founder status by default or reset an existing account on migration.

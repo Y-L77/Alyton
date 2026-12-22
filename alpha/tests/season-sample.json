@@ -1,0 +1,619 @@
+{
+  "originalBeta": [
+    {
+      "bot": "Beta",
+      "total": 12,
+      "errors": 1,
+      "meanLoss": 32.8,
+      "meanSearchDepth": 2,
+      "seconds": 0.07
+    },
+    {
+      "bot": "Beta-0",
+      "total": 48,
+      "errors": 7,
+      "meanLoss": 61.3,
+      "meanSearchDepth": 1.63,
+      "seconds": 1.24
+    },
+    {
+      "bot": "Beta-1",
+      "total": 48,
+      "errors": 4,
+      "meanLoss": 37.2,
+      "meanSearchDepth": 1.75,
+      "seconds": 1.41
+    },
+    {
+      "bot": "Beta-2",
+      "total": 48,
+      "errors": 4,
+      "meanLoss": 31.8,
+      "meanSearchDepth": 2.35,
+      "seconds": 7.19
+    },
+    {
+      "bot": "Beta-3",
+      "total": 48,
+      "errors": 4,
+      "meanLoss": 23.1,
+      "meanSearchDepth": 3,
+      "seconds": 8.02
+    },
+    {
+      "bot": "Beta-4",
+      "total": 48,
+      "errors": 0,
+      "meanLoss": 0,
+      "meanSearchDepth": 3.25,
+      "seconds": 31.64
+    }
+  ],
+  "reducedSlip": [
+    {
+      "bot": "Beta",
+      "total": 12,
+      "errors": 1,
+      "meanLoss": 32.8,
+      "meanSearchDepth": 2,
+      "seconds": 0.07
+    },
+    {
+      "bot": "Beta-0",
+      "total": 48,
+      "errors": 9,
+      "meanLoss": 65.2,
+      "meanSearchDepth": 1.83,
+      "seconds": 1.34
+    },
+    {
+      "bot": "Beta-1",
+      "total": 48,
+      "errors": 5,
+      "meanLoss": 38.5,
+      "meanSearchDepth": 1.92,
+      "seconds": 2.11
+    },
+    {
+      "bot": "Beta-2",
+      "total": 48,
+      "errors": 4,
+      "meanLoss": 30,
+      "meanSearchDepth": 2.67,
+      "seconds": 6.28
+    },
+    {
+      "bot": "Beta-3",
+      "total": 48,
+      "errors": 4,
+      "meanLoss": 23.1,
+      "meanSearchDepth": 3,
+      "seconds": 6.66
+    },
+    {
+      "bot": "Beta-4",
+      "total": 48,
+      "errors": 0,
+      "meanLoss": 0,
+      "meanSearchDepth": 3.25,
+      "seconds": 23.21
+    }
+  ],
+  "reducedSlip911421": [
+    {
+      "bot": "Beta",
+      "total": 18,
+      "errors": 2,
+      "meanLoss": 49.8,
+      "meanSearchDepth": 2,
+      "seconds": 0.07
+    },
+    {
+      "bot": "Beta-0",
+      "total": 72,
+      "errors": 10,
+      "meanLoss": 72.6,
+      "meanSearchDepth": 1.89,
+      "seconds": 1.24
+    },
+    {
+      "bot": "Beta-1",
+      "total": 72,
+      "errors": 9,
+      "meanLoss": 57,
+      "meanSearchDepth": 1.94,
+      "seconds": 1.71
+    },
+    {
+      "bot": "Beta-2",
+      "total": 72,
+      "errors": 0,
+      "meanLoss": 6.8,
+      "meanSearchDepth": 2.83,
+      "seconds": 9.02
+    },
+    {
+      "bot": "Beta-3",
+      "total": 72,
+      "errors": 4,
+      "meanLoss": 26.3,
+      "meanSearchDepth": 3,
+      "seconds": 8.7
+    },
+    {
+      "bot": "Beta-4",
+      "total": 72,
+      "errors": 0,
+      "meanLoss": 0,
+      "meanSearchDepth": 3.33,
+      "seconds": 43.96
+    }
+  ],
+  "roster492011": [
+    {
+      "bot": "Alpha",
+      "total": 48,
+      "errors": 29,
+      "meanLoss": 276,
+      "meanSearchDepth": 0,
+      "seconds": 0.01
+    },
+    {
+      "bot": "Alpha-0",
+      "total": 48,
+      "errors": 23,
+      "meanLoss": 211,
+      "meanSearchDepth": 0,
+      "seconds": 0.23
+    },
+    {
+      "bot": "Alpha-1",
+      "total": 48,
+      "errors": 17,
+      "meanLoss": 172.2,
+      "meanSearchDepth": 0,
+      "seconds": 0.33
+    },
+    {
+      "bot": "Beta",
+      "total": 12,
+      "errors": 1,
+      "meanLoss": 32.8,
+      "meanSearchDepth": 2,
+      "seconds": 0.05
+    },
+    {
+      "bot": "Beta-0",
+      "total": 48,
+      "errors": 4,
+      "meanLoss": 30.4,
+      "meanSearchDepth": 2.29,
+      "seconds": 6.05
+    },
+    {
+      "bot": "Beta-1",
+      "total": 48,
+      "errors": 4,
+      "meanLoss": 28,
+      "meanSearchDepth": 2.58,
+      "seconds": 0
+    },
+    {
+      "bot": "Beta-2",
+      "total": 48,
+      "errors": 4,
+      "meanLoss": 26.3,
+      "meanSearchDepth": 2.73,
+      "seconds": 0
+    },
+    {
+      "bot": "Beta-3",
+      "total": 48,
+      "errors": 4,
+      "meanLoss": 23.8,
+      "meanSearchDepth": 3.02,
+      "seconds": 0
+    },
+    {
+      "bot": "Beta-4",
+      "total": 48,
+      "errors": 4,
+      "meanLoss": 23.1,
+      "meanSearchDepth": 3.17,
+      "seconds": 0
+    },
+    {
+      "bot": "Gamma",
+      "total": 12,
+      "errors": 2,
+      "meanLoss": 28.3,
+      "meanSearchDepth": 4,
+      "seconds": 16.52
+    },
+    {
+      "bot": "Gamma-0",
+      "total": 12,
+      "errors": 2,
+      "meanLoss": 28.3,
+      "meanSearchDepth": 4.08,
+      "seconds": 34.89
+    },
+    {
+      "bot": "Gamma-1",
+      "total": 12,
+      "errors": 2,
+      "meanLoss": 28.3,
+      "meanSearchDepth": 4.17,
+      "seconds": 38.6
+    },
+    {
+      "bot": "Gamma-2",
+      "total": 12,
+      "errors": 2,
+      "meanLoss": 28.3,
+      "meanSearchDepth": 4.17,
+      "seconds": 40.38
+    },
+    {
+      "bot": "Gamma-3",
+      "total": 12,
+      "errors": 2,
+      "meanLoss": 28.3,
+      "meanSearchDepth": 4.17,
+      "seconds": 47.76
+    },
+    {
+      "bot": "Gamma-4",
+      "total": 12,
+      "errors": 2,
+      "meanLoss": 28.3,
+      "meanSearchDepth": 4.33,
+      "seconds": 61.84
+    },
+    {
+      "bot": "one-ply greedy",
+      "total": 48,
+      "errors": 8,
+      "meanLoss": 57.7,
+      "meanSearchDepth": 0,
+      "seconds": 0.56
+    },
+    {
+      "bot": "softmax 100",
+      "total": 48,
+      "errors": 12,
+      "meanLoss": 101.5,
+      "meanSearchDepth": 0,
+      "seconds": 0.46
+    }
+  ],
+  "mixture911421": [
+    {
+      "bot": "Beta",
+      "total": 18,
+      "errors": 2,
+      "meanLoss": 49.8,
+      "meanSearchDepth": 2,
+      "seconds": 0.08
+    },
+    {
+      "bot": "Beta-0",
+      "total": 72,
+      "errors": 7,
+      "meanLoss": 44,
+      "meanSearchDepth": 2.31,
+      "seconds": 11.08
+    },
+    {
+      "bot": "Beta-1",
+      "total": 72,
+      "errors": 6,
+      "meanLoss": 38.1,
+      "meanSearchDepth": 2.61,
+      "seconds": 0
+    },
+    {
+      "bot": "Beta-2",
+      "total": 72,
+      "errors": 5,
+      "meanLoss": 32.9,
+      "meanSearchDepth": 2.78,
+      "seconds": 0
+    },
+    {
+      "bot": "Beta-3",
+      "total": 72,
+      "errors": 4,
+      "meanLoss": 27,
+      "meanSearchDepth": 3.08,
+      "seconds": 0
+    },
+    {
+      "bot": "Beta-4",
+      "total": 72,
+      "errors": 4,
+      "meanLoss": 26.3,
+      "meanSearchDepth": 3.22,
+      "seconds": 0
+    }
+  ],
+  "mixture1191591": [
+    {
+      "bot": "Beta",
+      "total": 20,
+      "errors": 4,
+      "meanLoss": 67.1,
+      "meanSearchDepth": 2,
+      "seconds": 0.1
+    },
+    {
+      "bot": "Beta-0",
+      "total": 80,
+      "errors": 14,
+      "meanLoss": 57.8,
+      "meanSearchDepth": 2.27,
+      "seconds": 10.8
+    },
+    {
+      "bot": "Beta-1",
+      "total": 80,
+      "errors": 12,
+      "meanLoss": 48.5,
+      "meanSearchDepth": 2.55,
+      "seconds": 0
+    },
+    {
+      "bot": "Beta-2",
+      "total": 80,
+      "errors": 11,
+      "meanLoss": 44.4,
+      "meanSearchDepth": 2.67,
+      "seconds": 0
+    },
+    {
+      "bot": "Beta-3",
+      "total": 80,
+      "errors": 9,
+      "meanLoss": 35.1,
+      "meanSearchDepth": 2.95,
+      "seconds": 0
+    },
+    {
+      "bot": "Beta-4",
+      "total": 80,
+      "errors": 8,
+      "meanLoss": 29.9,
+      "meanSearchDepth": 3.1,
+      "seconds": 0
+    }
+  ],
+  "review492011": [
+    {
+      "mode": "quick",
+      "timings": [
+        43,
+        50,
+        70,
+        32,
+        85,
+        57,
+        36,
+        11,
+        62,
+        20,
+        37,
+        34,
+        28,
+        33,
+        54,
+        36
+      ],
+      "depths": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "labels": [
+        "Blunder",
+        "Mistake",
+        "Mistake",
+        "Mistake",
+        "Blunder",
+        "Blunder",
+        "Blunder",
+        "OK",
+        "OK",
+        "Blunder",
+        "Blunder",
+        "Mistake",
+        "Mistake",
+        "Blunder",
+        "Blunder",
+        "OK"
+      ]
+    },
+    {
+      "mode": "deep",
+      "timings": [
+        739,
+        1121,
+        1095,
+        1133,
+        1133,
+        1179,
+        1126,
+        388,
+        1205,
+        1068,
+        1042,
+        1100,
+        528,
+        1061,
+        1180,
+        1011
+      ],
+      "depths": [
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        4,
+        3,
+        4,
+        3,
+        3,
+        4,
+        4,
+        3,
+        3
+      ],
+      "labels": [
+        "Blunder",
+        "Mistake",
+        "Mistake",
+        "OK",
+        "Blunder",
+        "Blunder",
+        "Blunder",
+        "OK",
+        "OK",
+        "Mistake",
+        "Blunder",
+        "OK",
+        "Blunder",
+        "Blunder",
+        "Blunder",
+        "Axiom"
+      ]
+    }
+  ],
+  "localProbe": [
+    {
+      "botId": "alpha",
+      "selection": "uniform",
+      "ms": 6
+    },
+    {
+      "botId": "alpha-0",
+      "selection": "uniform",
+      "ms": 1
+    },
+    {
+      "botId": "alpha-1",
+      "selection": "softmax",
+      "ms": 41
+    },
+    {
+      "botId": "beta",
+      "selection": "search",
+      "plan": "beta",
+      "depth": 2,
+      "nodes": 173,
+      "ms": 21
+    },
+    {
+      "botId": "beta-0",
+      "selection": "search",
+      "plan": "beta",
+      "depth": 2,
+      "nodes": 173,
+      "ms": 13
+    },
+    {
+      "botId": "beta-1",
+      "selection": "search",
+      "plan": "beta",
+      "depth": 2,
+      "nodes": 173,
+      "ms": 19
+    },
+    {
+      "botId": "beta-2",
+      "selection": "search",
+      "plan": "beta-2",
+      "depth": 3,
+      "nodes": 6480,
+      "ms": 1603
+    },
+    {
+      "botId": "beta-3",
+      "selection": "search",
+      "plan": "beta",
+      "depth": 2,
+      "nodes": 173,
+      "ms": 7
+    },
+    {
+      "botId": "beta-4",
+      "selection": "search",
+      "plan": "beta-4",
+      "depth": 3,
+      "nodes": 6576,
+      "ms": 1602
+    },
+    {
+      "botId": "gamma",
+      "selection": "search",
+      "plan": "gamma",
+      "depth": 4,
+      "nodes": 6701,
+      "ms": 1565
+    },
+    {
+      "botId": "gamma-0",
+      "selection": "search",
+      "plan": "gamma-0",
+      "depth": 4,
+      "nodes": 35000,
+      "ms": 4881
+    },
+    {
+      "botId": "gamma-1",
+      "selection": "search",
+      "plan": "gamma-1",
+      "depth": 4,
+      "nodes": 46000,
+      "ms": 6465
+    },
+    {
+      "botId": "gamma-2",
+      "selection": "search",
+      "plan": "gamma-2",
+      "depth": 5,
+      "nodes": 51456,
+      "ms": 6609
+    },
+    {
+      "botId": "gamma-3",
+      "selection": "search",
+      "plan": "gamma-3",
+      "depth": 5,
+      "nodes": 51608,
+      "ms": 6600
+    },
+    {
+      "botId": "gamma-4",
+      "selection": "search",
+      "plan": "gamma-4",
+      "depth": 5,
+      "nodes": 51168,
+      "ms": 6600
+    }
+  ]
+}

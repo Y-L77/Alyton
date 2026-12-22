@@ -65,9 +65,9 @@ try{
  assert.equal((await c('game?id='+x.id)).mine,0)
  await c('act',{op:'resign',id:x.id,rev:x.rev},403)
  let done=await a('act',{op:'resign',id:x.id,rev:x.rev})
- assert.equal(done.phase,'done');assert.equal((await b('me')).user.rating,1516)
+ assert.equal(done.phase,'done');assert.equal((await b('me')).user.rating,216)
  await a('act',{op:'resign',id:x.id,rev:x.rev},409)
- assert.equal((await a('me')).user.rating,1484)
+ assert.equal((await a('me')).user.rating,184)
  // Persisted 0.4 games carry neither rights nor an extra key character.
  for(const rule of [RULE,LEGACY_RULE]){
   let table=await guest('create',{...game,mode:'local'})

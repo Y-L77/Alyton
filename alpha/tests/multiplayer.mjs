@@ -43,7 +43,7 @@ try{
  await act(b,'queue')
  for(const p of [a,b]){await p.waitForSelector('[data-do=resign]');await fit(p)}
  assert.equal(a.url(),b.url())
- const white=(await a.locator('#south .player b').innerText())==='AsterOne'?a:b,black=white===a?b:a
+ const white=(await a.locator('#south .seat').innerText())==='White'?a:b,black=white===a?b:a
  await move(white,'e2e4')
  await black.waitForSelector('#position [aria-label^="e4 · White Pawn"]')
  await black.reload()
