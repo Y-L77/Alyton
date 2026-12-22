@@ -2,9 +2,9 @@ import {readFileSync as read,writeFileSync as write,mkdirSync,copyFileSync} from
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 const file=p=>read(p,'utf8').replaceAll('\r\n','\n')
-const names=['index.html','style.css','app.js','room.js','review.js','review-worker.js','gestures.js','material.js','art.js','book.js','worker.js','icon.svg']
+const names=['index.html','style.css','app.js','room.js','membership.js','review.js','gestures.js','material.js','art.js','book.js','worker.js','icon.svg']
 const assets=Object.fromEntries(names.map(n=>['/'+n,file('web/'+n)]))
-for(const f of ['shared/rules','shared/bots','engine/aster','engine/policy','engine/baseline','engine/review'])assets['/'+f+'.js']=file(f+'.js')
+for(const f of ['shared/rules','shared/bots','engine/aster','engine/policy','engine/baseline'])assets['/'+f+'.js']=file(f+'.js')
 // Worker clocks may advance only after I/O. Yield without changing the engine's
 // move ordering, iteration limits, evaluation or opening any client input path.
 function cooperative(source){
@@ -20,8 +20,9 @@ function cooperative(source){
  }
  return source
 }
-const code=['shared/rules','shared/bots','engine/aster','engine/policy','server/auth','server/game','server/season','server/api','server/handler'].map(p=>p==='engine/aster'?cooperative(file(p+'.js')):file(p+'.js')).map(s=>s.replace(/^import .*$/gm,'').replace(/^export (?!default)/gm,'')).join('\n')
+const code=['shared/rules','shared/bots','engine/aster','engine/policy','server/auth','server/game','server/season','server/access','server/api','server/handler'].map(p=>p==='engine/aster'?cooperative(file(p+'.js')):file(p+'.js')).map(s=>s.replace(/^import .*$/gm,'').replace(/^export (?!default)/gm,'')).join('\n')
 mkdirSync('dist/server',{recursive:true});mkdirSync('dist/.openai',{recursive:true})
 copyFileSync('.openai/hosting.json','dist/.openai/hosting.json')
-write('dist/server/index.js','const ASSETS='+JSON.stringify(assets)+';\n'+code)
+const review=file('engine/review.js').replace("from './aster.js'","from '/engine/aster.js'").replace("from '../shared/","from '/shared/")+'\n'+file('web/review-worker.js')
+write('dist/server/index.js','const REVIEW_SOURCE='+JSON.stringify(review)+';\nconst ASSETS='+JSON.stringify(assets)+';\n'+code)
 console.log('Alyton •',Object.keys(assets).length,'public resources packaged')

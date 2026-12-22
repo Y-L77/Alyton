@@ -1,3 +1,7 @@
+# Review and Premium verification · 22 December 2026
+
+The [v0.6.1 report](REVIEW_UPDATE.md) supersedes the earlier chart interactions. Run `npm test` for server checks and `npm run test:browser` for all four browser suites, including membership changes in isolated sessions. The notes below describe the earlier releases as tested at the time.
+
 # Season Zero verification · 21 December 2026
 
 The release candidate was exercised locally with Node 22.14, SQLite, a bundled Worker, Chrome and synthetic credentials. All current suites below passed. No test used production accounts, production chat or research records.

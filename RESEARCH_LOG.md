@@ -302,3 +302,7 @@ Prepared a matching source snapshot and archive for Sites version 8, source 0dd9
 Synthetic testing rejected a stochastic Beta-0 design that underperformed Beta. A two-search mixture reduced average capped move loss from 67.1 for Beta to 29.9 for Beta-4 on 20 fresh seeded positions under a shallow shared-engine reference. Gamma and its variants were indistinguishable on the initial 12-position metric. These are tuning observations. They do not calibrate ratings, establish engine resistance or validate move labels. The 16-position quick/deep sample produced no exceptional awards. No human study ran and no match chat enters exports.
 
 See [release report](alpha/SEASON_ZERO.md), [synthetic observations](alpha/tests/season-sample.json), [verification](alpha/VERIFICATION.md), [database](alpha/DATABASE.md) and [operations](alpha/OPERATIONS.md). Hosted CPU limits, real cross-account smoke tests and a verified recovery point remain launch concerns.
+
+## 22 December 2026 · Review interface and membership
+
+[0.6.1](alpha/REVIEW_UPDATE.md) adds per-player move counts and on-board grades, a rolling free review window and owner-managed Premium. Quick and Deep retain the same grading criteria. Review access records and membership changes are operational data, excluded from research exports. No participant data was used to test the new flows. No gameplay study, engine-strength claim or recalibration follows from this work. Any future study of review use would have to account for access limits and self-selection.

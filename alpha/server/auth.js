@@ -2,7 +2,7 @@ const uid=()=>crypto.randomUUID()
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),v=>v.toString(16).padStart(2,'0')).join('')
 const ok=(v,msg,status=400)=>{if(!v)throw Object.assign(new Error(msg),{status})}
 const clean=(s,n=64)=>String(s??'').normalize('NFC').replace(/[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g,' ').trim().slice(0,n)
-const profile=u=>({founder:!!u.founder,id:u.id,name:u.name,avatar:u.avatar,bio:u.bio,hidden:!!u.hidden,rating:u.rating,rated:u.rated,created:u.created})
+const profile=u=>({premium:!!u.premium,founder:!!u.founder,id:u.id,name:u.name,avatar:u.avatar,bio:u.bio,hidden:!!u.hidden,rating:u.rating,rated:u.rated,created:u.created})
 const username=s=>{ok(typeof s==='string'&&/^[A-Za-z][A-Za-z0-9_]{2,19}$/.test(s)&&!(/^(guest_|alpha$|beta$|gamma$|delta$|admin|system|deleted_|alyton$)/i.test(s)),'Choose 3–20 letters, numbers or underscores. Start with a letter.');return s}
 async function bodyOf(req){
  ok(req.headers.get('content-type')?.split(';')[0]==='application/json','Use JSON',415)

@@ -41,6 +41,4 @@ jobs:
           echo "CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
           google-chrome --version
       - name: Check desktop, touch and independent multiplayer sessions
-        run: |
-          node tests/browser.mjs
-          node tests/multiplayer.mjs
+        run: npm run test:browser

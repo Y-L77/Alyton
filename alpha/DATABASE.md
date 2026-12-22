@@ -1,8 +1,16 @@
-# D1 operations and record format · v0.6
+# D1 operations and record format · v0.6.1
 
-Keep the existing DB binding. Leave 0000_alpha.sql and 0001_beta.sql unchanged. Sites should apply drizzle/0002_season.sql once with the approved release. A fresh development database applies all three in filename order. Use a synthetic database for tests. Do not point local tools at production.
+Keep the existing DB binding. Keep migrations 0000 through 0002 intact and apply drizzle/0003_review.sql once for v0.6.1. A fresh development database applies all four in filename order. Use a synthetic database for tests. Do not point local tools at production.
 
 The upgrade contains no data updates, table rebuilds, identity changes or rating resets. The old SQL default of 1500 remains for compatibility. Both application insert paths explicitly supply 200. Never bulk insert members relying on the old default.
+
+## Review access
+
+- `users.premium` defaults to 0. The owner can grant or revoke it. Visible profiles include a boolean badge. The membership directory is owner-only.
+- `premium_events` records one change per confirmed transition with event ID, player, server timestamp and new state. Its insert and the membership update share a D1 batch.
+- `review_pass` stores at most one game ID and expiry per player. Time is measured in server milliseconds. A conditional upsert arbitrates concurrent claims and permits replacement only after expiry. Expired rows confer no access and the next claim overwrites them. Premium bypasses this check without changing the original window.
+- Both new tables cascade on player deletion. Deleting a game clears its linked passes. Neither table contributes fields to research exports. Analysis rows stay in tab memory. Review output never changes rated results.
+- For recovery, retain the new tables when rolling back code. Older builds predate these controls and would allow unlimited review access. Verify membership state, account removals and current passes before reopening a restored service.
 
 ## Identity and provenance
 

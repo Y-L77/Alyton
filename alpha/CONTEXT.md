@@ -59,3 +59,7 @@ See [SEASON_ZERO.md](SEASON_ZERO.md) for current behavior. Platform 0.6 retains 
 New member Elo 200, floor 100. The 15 matchmaking targets range from Alpha to Gamma-4. Delta stays available for practice and historical replay. Profile IDs supersede budget lookup on new records. Aster 1.0 remains the engine. The policy is versioned separately. The server owns rated decisions. The review worker is advisory and runs only on request for completed tables. Its output is neither a rating input nor a research label.
 
 Match chat shares the game poll but never the move ledger or exports. UI toggles, sample scripts and local fixtures are separate from server authorization. Do not publish calibration claims from synthetic positions, assume hosted CPU capacity from local runs, assign founder status by default or reset an existing account on migration.
+
+## 22 December 2026 · v0.6.1
+
+See [Game Review and Premium](REVIEW_UPDATE.md). The chart in Game Review gave way to two player portraits, rating snapshots, outcome, interactive move counts and board badges. The profile rating chart remains. Keep review grading in engine/review.js and all access decisions in server/access.js. scripts/build.mjs packages the review analyzer only inside the guarded worker response. The same game can be reviewed repeatedly during a four-hour free window. Owner grants unlock all eligible games. Keep payment processing disabled until the owner authorizes a real checkout. No rules, bot settings, rating formulas or research eligibility changed.

@@ -114,6 +114,8 @@ async function administration(c,op,d){
  ok(c.admin,'Owner access required',403)
  if(op==='season'||op==='founders')return manageSeason(c,op,d)
  if(op==='admin')return dashboard(c)
+ if(op==='players')return playerDirectory(c,d)
+ if(op==='premium')return changePremium(c,d)
  if(op==='find')return findRecords(c,d)
  if(op==='export')return exportPage(c,d)
  if(op==='probe'){
@@ -192,6 +194,8 @@ async function api(req,env){
   }
   if(verb==='POST'&&path==='register'){await throttle(c,c.principal,10);return answer(await edit(c,path,d))}
   ok(c.u,'Choose a handle to play',401)
+  if(verb==='GET'&&path==='review-worker.js')return await reviewWorker(c,d)
+  if(verb==='GET'&&path==='review')return answer(await reviewState(c))
   if(verb==='GET'&&path==='standings')return answer(await standings(c,d))
   if(verb==='GET'&&path==='moves')return answer(await historyPage(c,d))
   if(verb==='GET'&&path==='game')return answer(await pollTable(c,d))
@@ -200,6 +204,7 @@ async function api(req,env){
   if(verb==='GET'&&path==='admin')return answer(await administration(c,path,d))
   ok(verb==='POST','Unknown request',404)
   await throttle(c,c.id,path==='act'?180:100)
+  if(path==='review')return answer(await openReview(c,d))
   if(path==='chat')return answer(await chatAction(c,d))
   if(path==='create'){await throttle(c,'create'+c.id,24);return answer(await createGame(c,d))}
   if(path==='act')return answer(await changeGame(c,d))
