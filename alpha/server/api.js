@@ -171,6 +171,30 @@ async function administration(c,op,d){
  }else ok(false,'Unknown command',404)
  return {ok:true}
 }
+// Private launch configuration, never supplied by the client. One atomic batch
+// records the previous scores and applies both changes, even with racing requests.
+async function applyLaunchRatings(c,raw){
+ const key='season-zero:launch-ratings'
+ if(await c.one('SELECT 1 FROM config WHERE id=?',key))return
+ let pair
+ try{pair=JSON.parse(raw)}catch{return}
+ if(!Array.isArray(pair)||pair.length!==2||pair.some(p=>!p||!/^[a-f0-9-]{36}$/.test(p.id)||
+    !Number.isInteger(p.rating)||p.rating<100||p.rating>4000)||pair[0].id===pair[1].id)return
+ const [a,b]=pair,nonce=uid()
+ const [claim]=await c.db.batch([
+  c.stmt(`INSERT OR IGNORE INTO config(id,data,changed)
+   SELECT ?,json_object('token',?,'previous',json_array(a.rating,b.rating),'assigned',json_array(?,?)),?
+   FROM users a,users b WHERE a.id=? AND b.id=? AND a.principal LIKE 'm%' AND b.principal LIKE 'm%'
+   AND NOT EXISTS(SELECT 1 FROM season_changes)
+   AND NOT EXISTS(SELECT 1 FROM games WHERE phase IN ('wait','live')
+     AND (mode='rated' OR (mode='bot' AND json_extract(state,'$.rated')=1))
+     AND (white IN (a.id,b.id) OR black IN (a.id,b.id)))`,key,nonce,a.rating,b.rating,c.now,a.id,b.id),
+  c.stmt(`UPDATE users SET rating=CASE WHEN id=? THEN ? ELSE ? END
+   WHERE id IN (?,?) AND EXISTS(SELECT 1 FROM config WHERE id=? AND json_extract(data,'$.token')=?)`,
+   a.id,a.rating,b.rating,a.id,b.id,key,nonce)
+ ])
+ return !!claim.meta.changes
+}
 async function api(req,env){
  const url=new URL(req.url),path=url.pathname.slice(5),verb=req.method
  let c={...database(env.DB),now:Date.now()}
@@ -186,6 +210,8 @@ async function api(req,env){
    c.cookie='play_as_guest='+(body.guest?'1':'0')+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+(body.guest?86400:0)+(req.url.startsWith('https:')?'; Secure':'')
    return answer({ok:true})
   }
+  if(env.SEASON_ZERO_RATINGS&&['me','standings','stats','create'].includes(path))
+   await applyLaunchRatings(c,env.SEASON_ZERO_RATINGS)
   await identify(req,env,c)
   const d=verb==='POST'?await bodyOf(req):Object.fromEntries(url.searchParams)
   if(verb==='GET'&&path==='me'){
