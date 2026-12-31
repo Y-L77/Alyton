@@ -30,7 +30,7 @@ async function shelf(c,before){
   let t=JSON.parse(g.state)
   return {id:g.id,mode:g.mode,phase:g.phase,invited:g.target===c.id,name:g.mode==='bot'?botFor(t).name:g.mode==='local'?'Pass & play':(g.white===c.id?g.k:g.w)||'Open seat',stamp:g.updated,score:g.result,reason:t.reason,n:t.p.ply,rated:isRated(g,t),base:t.base,inc:t.inc}
  })
- const friends=await c.many("SELECT u.name,u.avatar,f.accepted,f.sender=? AS sent FROM friends f JOIN users u ON u.id=CASE WHEN f.sender=? THEN f.recipient ELSE f.sender END WHERE (sender=? OR recipient=?) AND NOT u.suspended",c.id,c.id,c.id,c.id)
+ const friends=await c.many("SELECT u.name,u.avatar,(u.premium AND NOT u.hidden) premium,f.accepted,f.sender=? AS sent FROM friends f JOIN users u ON u.id=CASE WHEN f.sender=? THEN f.recipient ELSE f.sender END WHERE (sender=? OR recipient=?) AND NOT u.suspended",c.id,c.id,c.id,c.id)
  return {games:rowsOut,more:rows.length>40,friends}
 }
 async function statistics(c,name){
@@ -48,9 +48,9 @@ async function statistics(c,name){
 async function standings(c,d){
  const offset=Math.max(0,Math.trunc(Number(d.offset)||0))
  const rows=await c.many(`WITH leaders AS (
-  SELECT id,name,rating,rated,reset_at FROM users WHERE principal LIKE 'm%' AND hidden=0 AND suspended=0 AND rated>0
+  SELECT id,name,rating,rated,premium,reset_at FROM users WHERE principal LIKE 'm%' AND hidden=0 AND suspended=0 AND rated>0
   ORDER BY rating DESC,rated DESC,name LIMIT 51 OFFSET ?)
- SELECT l.name,l.rating,l.rated,
+ SELECT l.name,l.premium,l.rating,l.rated,
  sum(CASE WHEN g.result='½-½' THEN 1 ELSE 0 END) draws,
  sum(CASE WHEN g.result=CASE WHEN g.mode='bot' AND json_extract(g.state,'$.black') THEN '0-1' WHEN g.white=l.id THEN '1-0' ELSE '0-1' END THEN 1 ELSE 0 END) wins
  FROM leaders l LEFT JOIN ratings r ON r.player=l.id AND r.stamp>=l.reset_at LEFT JOIN games g ON r.game=g.id
@@ -128,7 +128,7 @@ async function administration(c,op,d){
   ok(u&&d.confirm==='RESET '+d.name,'Confirm with RESET followed by the handle.')
   const [r]=await c.db.batch([
    c.stmt("INSERT INTO rating_resets SELECT id,?,rating,rated FROM users WHERE id=? AND NOT EXISTS("+occupied+")",c.now,u.id,u.id,u.id),
-   c.stmt("UPDATE users SET rating=200,rated=0,reset_at=? WHERE id=? AND EXISTS(SELECT 1 FROM rating_resets WHERE player=? AND stamp=?)",c.now,u.id,u.id,c.now)
+   c.stmt("UPDATE users SET rating=400,rated=0,reset_at=? WHERE id=? AND EXISTS(SELECT 1 FROM rating_resets WHERE player=? AND stamp=?)",c.now,u.id,u.id,c.now)
   ])
   ok(r.meta.changes,'Finish the active game or queue first.',409)
   return {ok:true}
@@ -179,6 +179,7 @@ async function api(req,env){
   ok(verb==='GET'||verb==='POST','Unsupported method',405)
   ok(!req.headers.get('origin')||req.headers.get('origin')===url.origin,'Wrong origin',403)
   if(path==='health'){await c.one('SELECT 1 FROM users LIMIT 1');return answer({status:'ok',rule:RULE})}
+  if(verb==='POST'&&path==='stripe/webhook')return answer(await stripeEvent(req,c,env))
   if(verb==='POST')ok(req.headers.get('x-alyton')==='1','Invalid request',403)
   if(verb==='POST'&&path==='visitor'){
    const body=await bodyOf(req)
@@ -190,7 +191,7 @@ async function api(req,env){
   if(verb==='GET'&&path==='me'){
    if(c.u&&c.now-c.u.updated>86400000)await c.run('UPDATE users SET updated=? WHERE id=?',c.now,c.id)
    const {bots,season,wait,spread}=await options(c)
-   return answer({bots,season,wait,spread,chatOff:!!c.u?.chat_off,silenced:!!c.u?.silenced,canReturn:c.canReturn,member:c.member,admin:c.admin,user:c.u?{...profile(c.u),prefs:JSON.parse(c.u.prefs),consent:!!c.u.consent}:null})
+   return answer({checkout:billingReady(env),rulesVideo:/^[a-zA-Z0-9_-]{11}$/.test(env.RULES_VIDEO_ID||'')?env.RULES_VIDEO_ID:null,bots,season,wait,spread,chatOff:!!c.u?.chat_off,silenced:!!c.u?.silenced,canReturn:c.canReturn,member:c.member,admin:c.admin,user:c.u?{...profile(c.u),prefs:JSON.parse(c.u.prefs),consent:!!c.u.consent}:null})
   }
   if(verb==='POST'&&path==='register'){await throttle(c,c.principal,10);return answer(await edit(c,path,d))}
   ok(c.u,'Choose a handle to play',401)
@@ -204,6 +205,11 @@ async function api(req,env){
   if(verb==='GET'&&path==='admin')return answer(await administration(c,path,d))
   ok(verb==='POST','Unknown request',404)
   await throttle(c,c.id,path==='act'?180:100)
+  if(path==='checkout'){
+   memberOnly(c)
+   await throttle(c,'purchase'+c.id,8)
+   return answer(await checkout(c,env,url.origin))
+  }
   if(path==='review')return answer(await openReview(c,d))
   if(path==='chat')return answer(await chatAction(c,d))
   if(path==='create'){await throttle(c,'create'+c.id,24);return answer(await createGame(c,d))}

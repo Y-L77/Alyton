@@ -26,7 +26,7 @@ export function about(){
 export function credits(){
  return `<article class="reading credit lowkey"><div class="creditMark">${piece(8)}</div><h1>hi.</h1><p>i made alyton because i thought it would be fun to see what happens when chess becomes a game about connections. it started as a little math experiment and turned into something i actually wanted to play.</p><p>still figuring things out. if you find a bug or have a cool idea, feel free to send it my way.</p><p>thanks for playing :)</p><div class="creditLinks"><a href="https://github.com/Y-L77" target="_blank" rel="noopener noreferrer">github ↗</a><button class="link" data-do="report">send feedback</button></div><details><summary>project notes & acknowledgments</summary><p>Built with AI-assisted research and development. Earlier chess and Arimaa research helped inspire the design. The pieces and sounds were made for this project. <a href="#about">More about the game and the research.</a></p></details></article>`
 }
-export function rulesPage(){
+export function rulesPage(video){
  const rows=[
   [6,'King','One square in any direction. Never leave your king in check. Checkmate wins.'],
   [5,'Queen','Up to three squares straight or two diagonally. Cannot jump over pieces.'],
@@ -37,7 +37,7 @@ export function rulesPage(){
   [7,'General','Moves like a knight. If an active enemy attacks it, it can instead swap with the Golden Knight, even when disconnected.'],
   [8,'Golden Knight','Either player may move it to an empty knight destination instead of moving their own piece. It blocks sliding pieces, cannot capture or be captured, and never attacks.']
  ]
- return `<article class="reading rules"><p class="kicker">How to play</p><h1>The rules</h1><p class="lead">Alyton is played on a 9 × 9 board. White goes first, and you make one move per turn. Your goal is checkmate.</p>
+ return `<article class="reading rules"><p class="kicker">How to play</p><h1>The rules</h1>${video?'<a class="rulesFilm" href="https://www.youtube.com/watch?v='+video+'" target="_blank" rel="noopener noreferrer">'+icon('play',18)+' Watch the 60-second guide</a>':''}<p class="lead">Alyton is played on a 9 × 9 board. White goes first, and you make one move per turn. Your goal is checkmate.</p>
  <h2>Supply</h2><p>Friendly pieces are connected whenever either geometrically protects the other. A chain leading to your king or to a friendly piece a knight jump away from gold gives the whole chain supply. Pins and inactivity do not remove friendly links.</p><div class="ruleStatus"><p><i class="disc live"></i><b>Supplied</b><span>Can move, capture and give check.</span></p><p><i class="disc tired"></i><b>Reserve</b><span>A newly disconnected piece can capture on its next own turn and give check while its reserve lasts. The reserve expires after that turn unless it reconnects. Reserve does not supply other pieces.</span></p><p><i class="disc sleep"></i><b>Inactive</b><span>Can move to empty squares but cannot capture or give check. An eligible General can still swap with gold.</span></p></div>
  <h2>The pieces</h2><div class="rulePieces">${rows.map(([n,t,d])=>'<div>'+piece(n)+'<section><h3>'+t+(values[n]?'<span class="pieceValue">'+values[n]+(values[n]===1?' point':' points')+'</span>':'')+'</h3><p>'+d+'</p></section></div>').join('')}</div>
  <h2>Reading the material score</h2>

@@ -29,7 +29,7 @@ const player=async(name,width)=>{
 const fit=async p=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),p.url())
 try{
  const a=await player('AsterOne',1366),b=await player('AsterTwo',390)
- await click(a,'[data-clock="60+0"]')
+ await click(a,'[data-clock="60+1"]')
  assert.equal(await a.locator('.clockGrid .chosen').count(),3)
  await fit(a);await fit(b)
  if(process.env.SHOTS){

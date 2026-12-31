@@ -16,13 +16,13 @@ const setTitle=t=>document.title=t+' · Alyton'
 const colors=['White','Black'],modeNames={local:'Pass & play',bot:'Vs bot',private:'Invite a friend',casual:'Casual',rated:'Rated'}
 const settings={theme:'ink',board:'auto',pieces:'carved',sound:'wood',links:'all',backdrop:'scene',motion:'auto'}
 let prefs={...settings},me={},page='home',part='',game=null,record=replay([]),index=0,selected=-1,flip=false,delay=0,timer=0,job=null,thinking=false,offline=false,locked=false,epoch=0,pendingMove=null
-let setup={mode:'bot',color:'white',budget:1000,clock:'0',base:300,inc:2,observe:false,target:''}
-let queueClocks=new Set(['180+2','300+0']),queueRated=true,botError=false
+let setup={mode:'bot',color:'white',budget:1000,clock:'300',base:300,inc:1,observe:false,target:''}
+let queueClocks=new Set(['180+1','300+1']),queueRated=true,botError=false
 let review=null,requestReview=''
 const plans=membership({B,api,esc,modal,link,me:()=>me,say})
 const room=chatRoom({api,esc,B,say,me:()=>me,current:()=>game})
 const seasonTitle=()=>me.season?'Season '+me.season:'Season Zero'
-const betaNote='Experimental Elo · starts at 200, floor 100. Repeat pairings and bot games carry less weight.'
+const betaNote='Experimental Elo · starts at 400, floor 100. Repeat pairings and bot games carry less weight.'
 const discord='<a class="tool discord" href="https://discord.gg/AqKXg2dgYB" target="_blank" rel="noopener noreferrer" title="Join the Alyton Discord" aria-label="Join the Alyton Discord"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9.3 3.5A18 18 0 0 0 5 4.9C2.4 8.7 1.4 12.2 1.6 16.8a17 17 0 0 0 5.6 2.9l1.2-2a11 11 0 0 1-2-1.1l.5-.4a12 12 0 0 0 10.2 0l.5.4a11 11 0 0 1-2 1.1l1.2 2a17 17 0 0 0 5.6-2.9c.2-4.6-.8-8.1-3.4-11.9a18 18 0 0 0-4.3-1.4l-.6 1.2a17 17 0 0 0-4.2 0ZM8.5 10a1.85 2.2 0 1 0 0 4.4 1.85 2.2 0 1 0 0-4.4Zm7 0a1.85 2.2 0 1 0 0 4.4 1.85 2.2 0 1 0 0-4.4Z"/></svg></a>'
 const fallbackNote=()=> 'If no opponent is found within '+(game?.wait??me.wait??20)+' seconds, you will be paired with a computer opponent.'
 const eligible=()=>me.member&&me.user
@@ -55,9 +55,9 @@ function failure(e){let msg=e.message||'Unable to connect.';if(pop.open&&$('.fai
 function nav(){
  $('#header').innerHTML=`<div class="head"><a class="brand" href="#home">${logo()}Alyton</a>
  <nav>${link('home','Home')}${link('play','Vs bot')}${link('multiplayer','Multiplayer')}${link('learn','Rules')}${link('games','Games')}${link('ranks','Ranks')}</nav>
- <div class="account">${page==='home'?discord:''}${tool('style','theme','Appearance')}${me.user?B('profile',avatar(me.user.avatar)+'<span>'+esc(me.member?me.user.name:'Guest')+'</span>','user'):''}
+ <div class="account">${page==='home'?discord:''}${tool('style','theme','Appearance')}${me.user?B('profile',avatar(me.user.avatar)+'<span>'+(me.member?plans.name(me.user):'Guest')+'</span>',me.user.premium?'user gilded':'user'):''}
  ${me.member?(me.user?'':B('register','Join','signin')):me.canReturn?B('return','Sign in','signin'):'<a class="signin" href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in</a>'}</div></div>`
- $('#footer').innerHTML=`<span>Alyton v0.6.1 · Rules <i id="rulesVersion">v0.5</i></span>${link('about','Design')}${link('credits','Credits')}${B('premium','Premium','link')}${B('terms','Terms','link')}${B('privacy','Privacy','link')}${B('report','Report an issue','link')}${me.admin?link('admin','Admin'):''}`
+ $('#footer').innerHTML=`<span>Alyton v0.6.2 · Rules <i id="rulesVersion">v0.5</i></span>${link('about','Design')}${link('credits','Credits')}${B('premium','Premium','link')}${B('terms','Terms','link')}${B('privacy','Privacy','link')}${B('report','Report an issue','link')}${me.admin?link('admin','Admin'):''}`
 }
 function apply(){
  Object.entries(prefs).forEach(([k,v])=>document.body.dataset[k]=v)
@@ -197,7 +197,7 @@ function bar(s,summary){
  if(!game&&page==='play'){
   const bottom=setup.color==='black'?-1:1
   if(setup.mode!=='local'){
-   if(s===bottom)person={name:me.member?me.user?.name:'Guest',avatar:me.user?.avatar}
+   if(s===bottom)person={name:me.member?me.user?.name:'Guest',avatar:me.user?.avatar,premium:me.user?.premium}
    else person=setup.mode==='bot'?{name:botProfile(setup.budget).name,avatar:'crane'}:{name:'Opponent',avatar:'rook'}
   }
  }
@@ -205,7 +205,7 @@ function bar(s,summary){
  const title=person.name||side(s),delta=s*summary.balance
  const score=delta>0?'+'+delta:delta<0?'−'+(-delta):'0'
  return `<div class="player ${current?'current':''}">${avatar(person.avatar)}
- <div class="playerDetails"><div class="nameLine"><b>${esc(title)}</b><span class="seat">${person.bot?'Bot · ':''}${side(s)}</span>${game?.rated&&person.rating!=null?'<span>'+person.rating+'</span>':''}</div>
+ <div class="playerDetails"><div class="nameLine"><b>${plans.name(person,title)}</b><span class="seat">${person.bot?'Bot · ':''}${side(s)}</span>${game?.rated&&person.rating!=null?'<span>'+person.rating+'</span>':''}</div>
  ${trophies(s,summary)}</div>
  ${game?'<span class="materialScore" data-sign="'+Math.sign(delta)+'" title="Estimated material difference" aria-label="'+side(s)+' material difference '+score+' points">'+score+'</span>':''}
  <span class="power" title="Supplied pieces">${I('links',16)} ${n}/${men.length}</span>
@@ -267,19 +267,25 @@ function stage(){
 const group=(key,values,val)=>'<div class="segments">'+values.map(([k,t])=>B('pick',t,String(k)===String(val)?'chosen':'','data-field="'+key+'" data-value="'+k+'" aria-pressed="'+(String(k)===String(val))+'"')).join('')+'</div>'
 const choose=(name,values,v,attr='')=>'<select name="'+name+'" aria-label="'+name+'" '+attr+'>'+values.map(([k,t])=>'<option value="'+k+'" '+(v==k?'selected':'')+'>'+t+'</option>').join('')+'</select>'
 function home(){
- main.innerHTML=`<article class="home"><div class="homeHero"><section class="homeCopy"><p class="kicker">Golden Knight · ${seasonTitle()}</p><h1>Alyton</h1><p class="homeLead">Chess, with a shared knight and an army held together by connections.</p><p>Keep your pieces supplied, break your opponent’s links, and watch the board change with a single move.</p><div class="homeActions"><a class="primary" href="#play">${I('play',20)} Play vs bot</a><a href="#learn" class="secondaryAction">Read the rules ${I('step',15)}</a></div></section><div class="homeBoard">${board(initial(),-1,false,'all',-1,-1,true)}<div class="homeBoardNote"><i class="disc live"></i> Golden Knight <span>9 × 9</span></div></div></div><div class="homeMenu"><a href="#multiplayer"><h2>Multiplayer</h2><p>Find a rated match or invite a friend.</p></a><a href="#games"><h2>My games</h2><p>Continue a game or look back at past moves.</p></a><a href="#about"><h2>Behind the design</h2><p>Why this game exists and the math behind it.</p></a></div></article>`
+ main.innerHTML=`<article class="home"><div class="homeHero"><section class="homeCopy"><p class="kicker">Golden Knight · ${seasonTitle()}</p><h1>Alyton</h1><p class="homeLead">Chess, with a shared knight and an army held together by connections.</p><p>Keep your pieces supplied, break your opponent’s links, and watch the board change with a single move.</p><div class="homeActions"><a class="primary" href="#play">${I('play',20)} Play vs bot</a><a href="#learn" class="secondaryAction">Read the rules ${I('step',15)}</a></div></section><div class="homeFilm">
+ <a class="filmLink" href="https://www.youtube.com/watch?v=t1BWFbWLqA4" target="_blank" rel="noopener noreferrer" aria-label="Watch Killing Stockfish with Mathematics on YouTube">
+ <img src="https://i.ytimg.com/vi/t1BWFbWLqA4/hqdefault.jpg" alt="" width="480" height="360">
+ <span class="filmPlay">${I('play',28)}</span></a>
+ <a class="filmTitle" href="https://www.youtube.com/watch?v=t1BWFbWLqA4" target="_blank" rel="noopener noreferrer">Killing Stockfish with Mathematics</a>
+ <div class="filmMeta"><span>Video essay · YouTube</span>${me.user?.premium?plans.badge:plans.offer()}</div>
+ </div></div><div class="homeMenu"><a href="#multiplayer"><h2>Multiplayer</h2><p>Find a rated match or invite a friend.</p></a><a href="#games"><h2>My games</h2><p>Continue a game or look back at past moves.</p></a><a href="#about"><h2>Behind the design</h2><p>Why this game exists and the math behind it.</p></a></div></article>`
 }
 function multiplayerPage(){
- const clocks=['60+0','180+2','300+0','600+0','900+10','1800+0']
+ const clocks=['60+1','180+1','300+1','600+1','900+1','1800+1']
  const user=eligible()
  main.innerHTML=`<article class="lobby">
- <header class="lobbyhead">${scene()}<div><p class="kicker">Alyton v0.6.1 · ${seasonTitle()}</p><h1>Multiplayer</h1></div></header>
+ <header class="lobbyhead">${scene()}<div><p class="kicker">Alyton v0.6.2 · ${seasonTitle()}</p><h1>Multiplayer</h1></div></header>
  <div class="lobbybody">
- <div class="lobbytitle"><b>${user?esc(user.name):'Play online'}</b><span>${user?user.rating+' Elo'+(user.rated<10?' · provisional':''):'Sign in to match'}</span></div>
+ <div class="lobbytitle"><b>${user?plans.name(user):'Play online'}</b><span>${user?user.rating+' Elo'+(user.rated<10?' · provisional':''):'Sign in to match'}</span></div>
  <div class="segments">${[true,false].map(v=>B('queueMode',v?'Rated':'Casual',queueRated===v?'chosen':'','data-value="'+v+'" aria-pressed="'+(queueRated===v)+'"')).join('')}</div>
  <h2>Time controls</h2>
  <div class="clockGrid">${clocks.map(s=>{const [base,inc]=s.split('+');return B('queueClock','<span>'+base/60+' + '+inc+'</span><small>'+(+base<120?'Bullet':+base<600?'Blitz':'Rapid')+'</small>',queueClocks.has(s)?'chosen':'','data-clock="'+s+'" aria-pressed="'+queueClocks.has(s)+'"')}).join('')}</div>
- <p>You may queue into multiple time controls at the same time to reduce matchmaking time.</p>
+ <p>Each move adds one second. Select several clocks to find a match sooner. Private games use your first selection and are unrated.</p>
  ${user?B('queue','Find a match','primary wide',queueClocks.size?'':'disabled'):B(me.member?'register':'login',me.member?'Choose your username':'Sign in to play','primary wide')}
  <p>${fallbackNote()} ${queueRated?'Bot games here also count toward Elo. '+betaNote:''}</p>
  <div class="lobbyfoot">${user?B('invite','Private link','link')+B('friends','Friends','link'):link('play','Play a bot as guest')}${link('ranks','Leaderboard')}</div></div></article>`
@@ -288,7 +294,7 @@ async function enterQueue(privateGame=false,target=''){
  if(locked)return
  const controls=[...queueClocks]
  if(!controls.length&&!privateGame)return say('Select a time control.')
- const [base,inc]=(controls[0]||'300+0').split('+').map(Number)
+ const [base,inc]=(controls[0]||'300+1').split('+').map(Number)
  const my=epoch;locked=true
  try{
   const table=await api('create',{mode:privateGame?'private':queueRated?'rated':'casual',controls,base,inc,color:'random',target})
@@ -301,7 +307,7 @@ async function ranks(offset=0){
  main.innerHTML=`<article class="reading ranking"><p class="kicker">${seasonTitle()} · Rated play</p><h1>Leaderboard</h1>
  <p>${betaNote} A ◆ marks a player with fewer than ten completed rated games.</p>
  <table><thead><tr><th>#</th><th>Player</th><th>Elo</th><th>Games</th><th>W</th><th>L</th><th>D</th></tr></thead>
- <tbody>${data.rows.map((u,i)=>'<tr><td>'+(offset+i+1)+'</td><td>'+link('profile/'+u.name,esc(u.name))+'</td><td>'+u.rating+(u.rated<10?' <span aria-label="Provisional">◆</span>':'')+'</td><td>'+u.rated+'</td><td>'+u.wins+'</td><td>'+(u.rated-u.wins-u.draws)+'</td><td>'+u.draws+'</td></tr>').join('')}</tbody></table>
+ <tbody>${data.rows.map((u,i)=>'<tr><td>'+(offset+i+1)+'</td><td>'+link('profile/'+u.name,plans.name(u))+'</td><td>'+u.rating+(u.rated<10?' <span aria-label="Provisional">◆</span>':'')+'</td><td>'+u.rated+'</td><td>'+u.wins+'</td><td>'+(u.rated-u.wins-u.draws)+'</td><td>'+u.draws+'</td></tr>').join('')}</tbody></table>
  ${!data.rows.length?'<p>Finish a rated game with a public profile to take the first spot.</p>':''}
  <div class="row">${offset?B('ranking','Previous','','data-offset="'+(offset-50)+'"'):''}${data.more?B('ranking','Next','','data-offset="'+(offset+50)+'"'):''}${link('multiplayer','Find a match')}</div></article>`
 }
@@ -312,7 +318,7 @@ function setupPanel(){
  ${d.mode==='bot'?'<label>Opponent</label><div class="botChoices" role="group" aria-label="Bot difficulty">'+BOTS.map(b=>B('pick','<span>'+b.name+'</span><small>'+b.level+'</small>',b.budget===d.budget?'chosen':'','data-field="budget" data-value="'+b.budget+'" aria-pressed="'+(b.budget===d.budget)+'"')).join('')+'</div>':'<p>Play both sides on this device.</p>'}
   ${d.mode==='bot'?(d.budget===8000?'<small>Delta · Maximum strength, unrated practice</small>':eligible()?'<label class="check ratedChoice"><input type="checkbox" name="ratedBot" '+(d.rated?'checked':'')+'>Rated vs '+botProfile(d.budget).name+' · '+me.bots[botProfile(d.budget).name]+' Elo</label>'+(d.rated?'<small>'+betaNote+'</small>':''):'<small>Unrated practice · '+B(me.member?'register':'login','Sign in for Elo','link')+'</small>'):''}
  <label>Time control ${I('clock',16)}</label>
- ${group('clock',[...(d.rated&&d.mode==='bot'?[]:[['0','Untimed']]),['180','3 + 2'],['300','5 + 0'],['600','10 + 0'],['custom',I('gear',17)+'<span class="sr">Custom</span>']],d.clock)}
+ ${group('clock',[...(d.rated&&d.mode==='bot'?[]:[['0','Untimed']]),['180','3 + 1'],['300','5 + 1'],['600','10 + 1'],['custom',I('gear',17)+'<span class="sr">Custom</span>']],d.clock)}
  ${d.clock==='custom'?'<div class="custom"><label>Seconds per side<input name="base" type="number" min="10" max="10800" value="'+d.base+'"></label><label>Increment (s)<input name="inc" type="number" value="'+d.inc+'" min="0" max="120"></label></div>':''}
  ${d.mode==='bot'?'<label>Your side</label>'+group('color',[['white','<i class="disc white"></i>White'],['random','<i class="disc half"></i>Random'],['black','<i class="disc black"></i>Black']],d.color):''}
  ${B('start',I('play',18)+(d.mode==='local'?'Start local game':'Start game'),'primary wide')}
@@ -479,7 +485,7 @@ async function poll(my){
 async function startGame(){
  if(locked)return
  if(!me.user)return register()
- const data={...setup,rated:!!(eligible()&&setup.rated&&setup.mode==='bot')};if(data.clock!=='custom'){data.base=+data.clock;data.inc=data.base===180?2:0}
+ const data={...setup,rated:!!(eligible()&&setup.rated&&setup.mode==='bot')};if(data.clock!=='custom'){data.base=+data.clock;data.inc=data.base?1:0}
  const my=epoch;locked=true
  const button=$('#panel [data-do="start"]')
  if(button){button.disabled=true;button.textContent='Starting…'}
@@ -538,7 +544,7 @@ function signIn(){
  modal('Keep your games','<p>Sign in with ChatGPT to choose a handle and keep your profile and games. Your guest games stay with this browser. Account recovery is handled by your sign-in provider.</p><a href="/signin-with-chatgpt?return_to=%2F" target="_top" class="primary wide">Sign in with ChatGPT</a>')
 }
 const termsText='<p>Play your own rated moves without assistance. One account per player. No impersonation, harassment, rating manipulation or automated play. We may moderate profiles, suspend abuse and correct beta ratings. Use Report an issue for help or review.</p>'
-const privacyText='<p>Match chat is for the two players. Messages are accessible for 24 hours and purged on subsequent chat activity or operator cleanup. Reporting shares a message with the owner for moderation for up to 90 days before cleanup. Chat is excluded from research. We save Premium status, membership changes and your most recent free review window to manage access. Your Premium badge follows your profile visibility. Sites handles sign-in. Alyton uses a site-specific sign-in reference and permanent player ID. It stores your profile and preferences, games, clocks, search diagnostics, ratings and abuse reports to run games, provide replays and enforce fair play. Your username, profile and statistics are public unless hidden. Opponents can see your name. Keep personal information out of your handle and bio.</p><p>Account records stay until deletion. Shared games remain for opponents as Former player. Guest cookies last 30 days. Guest-only games are eligible for cleanup after 30 days and reports after 90. Use Profile to change privacy or delete your account. Contact the operator through Report an issue.</p>'
+const privacyText='<p>Match chat is for the two players. Messages are accessible for 24 hours and purged on subsequent chat activity or operator cleanup. Reporting shares a message with the owner for moderation for up to 90 days before cleanup. Chat is excluded from research. We save Premium status, membership changes and your most recent free review window to manage access. Stripe processes Premium payments. We store a transaction reference, purchase time and membership status, never card numbers. Your Premium badge follows your profile visibility. Sites handles sign-in. Alyton uses a site-specific sign-in reference and permanent player ID. It stores your profile and preferences, games, clocks, search diagnostics, ratings and abuse reports to run games, provide replays and enforce fair play. Your username, profile and statistics are public unless hidden. Opponents can see your name. Keep personal information out of your handle and bio.</p><p>Account records stay until deletion. Shared games remain for opponents as Former player. Guest cookies last 30 days. Guest-only games are eligible for cleanup after 30 days and reports after 90. Use Profile to change privacy or delete your account. Contact the operator through Report an issue.</p>'
 const researchText='<p>Optional and off by default. Allow future completed bot games or games with another consenting member to qualify for pseudonymized analysis of strategy and engine performance. Only the owner can export eligible games for 90 days. Distinctive moves may be recognizable. Withdrawal in Profile excludes earlier games too. To request removal from existing copies, use Report an issue. No formal study is underway. Declining has no effect on play.</p>'
 function register(){
  modal('Choose your handle','<p>Your public username, games, move times and ratings are saved for matchmaking, replays and fair play. You can hide your profile.</p><form id="register"><label>Username<input name="name" pattern="[A-Za-z][A-Za-z0-9_]{2,19}" autocomplete="username" required placeholder="3–20 characters"></label><details><summary>Terms of Service</summary>'+termsText+'</details><details><summary>Privacy Notice</summary>'+privacyText+'</details><label class="check"><input type="checkbox" name="terms" required>I accept the Terms and acknowledge the Privacy Notice.</label><details><summary>Optional research participation</summary>'+researchText+'</details><label class="check"><input type="checkbox" name="allow">I consent to research use of eligible games (optional).</label><button class="primary wide">Create profile</button></form>'+B('visit','Play as guest','wide')+'<a class="subtle" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sign out</a>')
@@ -557,7 +563,7 @@ async function friends(){
  if(!me.member)return signIn()
  const f=await api('shelf')
  modal('Friends',`<form id="friend" class="row"><input placeholder="Player handle" name="name" required aria-label="Player handle"><button class="primary">Add</button></form>
- ${f.friends.map(({accepted,name,avatar:v,sent})=>'<div class="friend">'+avatar(v)+link('profile/'+name,esc(name))+(accepted?B('challenge','Challenge','mini','data-user="'+name+'"'):sent?'<small>Sent</small>':B('acceptfriend','Accept','mini','data-user="'+name+'"'))+B('removefriend',I('close',15),'tool','data-user="'+name+'" title="Remove"')+'</div>').join('')||'<p>Your list is quiet. Add a player by handle or start a private game and send its link.</p>'}
+ ${f.friends.map(({accepted,name,avatar:v,sent,premium})=>'<div class="friend">'+avatar(v)+link('profile/'+name,plans.name({name,premium}))+(accepted?B('challenge','Challenge','mini','data-user="'+name+'"'):sent?'<small>Sent</small>':B('acceptfriend','Accept','mini','data-user="'+name+'"'))+B('removefriend',I('close',15),'tool','data-user="'+name+'" title="Remove"')+'</div>').join('')||'<p>Your list is quiet. Add a player by handle or start a private game and send its link.</p>'}
  <a class="subtle" href="#games">Check game invitations</a>`)
 }
 function privacy(){
@@ -589,7 +595,7 @@ async function accountPage(){
   chart='<svg class="chart" viewBox="0 0 520 84" role="img" aria-label="Rating progression '+scores.join(', ')+'"><polyline fill="none" stroke="currentColor" stroke-width="2.3" points="'+scores.map((v,i)=>[10+500*i/(scores.length-1),78-72*(v-min)/d].join(',')).join(' ')+'"/></svg>'
  }
  const days=Object.keys(s.days).length
- main.innerHTML=`<article class="profile"><div class="profilehero">${scene()}${avatar(u.avatar)}<div><h1>${esc(u.name)}</h1><span>${u.name.startsWith('guest_')?'Browser guest':u.rated?u.rating+' Elo'+(u.rated<10?' · provisional':'') :u.rating+' Elo · provisional'}</span>${u.premium?plans.badge:''}${u.founder?'<small class="founder">Founding Player</small>':''}</div></div>
+ main.innerHTML=`<article class="profile"><div class="profilehero">${scene()}${avatar(u.avatar)}<div><h1>${plans.name(u)}</h1><span>${u.name.startsWith('guest_')?'Browser guest':u.rated?u.rating+' Elo'+(u.rated<10?' · provisional':'') :u.rating+' Elo · provisional'}</span>${u.premium?plans.badge:''}${u.founder?'<small class="founder">Founding Player</small>':''}</div></div>
  <div class="pad"><p>${esc(u.bio)||'Member since '+new Date(u.created).toLocaleDateString()}</p>
  ${own?'<div class="row">'+(me.member?B('edit','Edit profile')+B('friends','Friends'):me.canReturn?B('return','Return to profile'):'<a href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in to keep a profile</a>')+link('games','Game history')+'</div>':''}
  ${own&&!u.premium?plans.offer():''}
@@ -630,11 +636,11 @@ async function admin(){
  <details><summary>Matchmaking & server diagnostics</summary>
  <form id="config"><label class="check"><input name="online" type="checkbox" ${a.config.online?'checked':''}>New online games</label><label class="check"><input name="rated" type="checkbox" ${a.config.rated?'checked':''}>Rated play</label><label>Fallback in seconds<input name="wait" type="number" min="5" max="90" required value="${a.config.wait}"></label><label>Max Elo gap · 0 for any<input name="spread" type="number" min="0" max="4000" required value="${a.config.spread}"></label><button>Save configuration</button></form><p>Check each server engine on a fresh board. No game is saved.</p><div class="row roster">${PROFILES.map(b=>B('probe',b.name,'mini','data-bot="'+b.id+'" data-budget="'+b.budget+'"')).join('')}</div><p id="probe"></p></details>
  <details><summary>Moderation & ratings</summary> <h2>Players</h2><form id="moderate"><input required name="name" placeholder="Handle">${choose('action',[['suspend','Suspend'],['restore','Restore'],['silence','Mute chat'],['unsilence','Restore chat'],['rename','Reset name and bio']],'suspend')}<button>Apply</button></form>
- <h3>Reset one player</h3><form id="reset"><input name="name" required placeholder="Handle"><input required name="confirm" placeholder="RESET handle"><button>Reset to 200</button></form>
+ <h3>Reset one player</h3><form id="reset"><input name="name" required placeholder="Handle"><input required name="confirm" placeholder="RESET handle"><button>Reset to 400</button></form>
  <h3>Bot Elo for future games</h3><form id="calibrate">${LADDER.map(b=>'<label>'+b.name+' · d'+(b.maxDepth||0)+' / q'+(b.q||0)+'<input type="number" name="'+b.name+'" min="100" max="4000" required value="'+a.config.bots[b.name]+'"></label>').join('')}<input required name="confirm" placeholder="CALIBRATE"><button>Set ratings</button></form></details>
  <details><summary>Season & founding players</summary><p>${a.founders} founding players · ${a.messages} messages within 24 h</p>
  <form id="founders"><label>Registered by (local time)<input required name="cutoff" type="datetime-local"></label><input name="confirm" required placeholder="AWARD"><button>Award permanently</button></form>
- <p>Starting a season resets every member to 200 Elo. Close public queues and finish rated games first. Earlier records stay available.</p>
+ <p>Starting a season resets every member to 400 Elo. Close public queues and finish rated games first. Earlier records stay available.</p>
  <form id="season"><input name="confirm" required placeholder="START ${a.config.season+1}"><button>Start season ${a.config.season+1}</button></form></details>
  <h2>Reports</h2>${a.reports.map(r=>'<p>'+(r.reportedName?'From '+esc(r.reportedName)+' · ':'')+esc(r.body)+' '+(r.done?'Closed':B('resolve','Resolve','mini','data-id="'+r.id+'"'))+'</p>').join('')||'No reports.'}
  <h2>Data</h2><p>Eligible games from the last 90 days only. Keep files private. Check ethics and permissions before any study.</p><div class="row">${B('research','JSON')}${B('research','CSV','','data-csv="1"')}${B('prune','Retention cleanup')}</div></article>`
@@ -675,7 +681,7 @@ async function route(){
  setTitle(({review:'Game Review',ranks:'Leaderboard',home:'Home',play:'Vs bot',learn:'Rules',multiplayer:'Multiplayer',games:'Games',profile:'Player',about:'Design',credits:'Credits',admin:'Operations'})[page]||'Alyton')
  try{
   if(page==='home')home()
-  else if(page==='learn')main.innerHTML=rulesPage()
+  else if(page==='learn')main.innerHTML=rulesPage(me.rulesVideo)
   else if(page==='multiplayer')multiplayerPage()
   else if(page==='credits')main.innerHTML=credits()
   else if(page==='about'){main.innerHTML=about();demo=false;demonstration()}
@@ -716,6 +722,7 @@ async function action(el){
  if(a==='visit'||a==='return'){await api('visitor',{guest:a==='visit'});pop.close();await boot();return}
  if(a.startsWith('chat')){if(pop.open)pop.close();return room.action(a,d)}
  if(a==='premium')return plans.details()
+ if(a==='checkout')return plans.buy(el)
  if(a==='membership')return plans.change(el)
  if(a==='unlockReview'){requestReview=part;return route()}
  if(a.startsWith('review'))return review?.handle(a,d)
@@ -852,7 +859,23 @@ document.addEventListener('keydown',e=>{
  if(e.key==='f'&&$('#table')){input.cancel();flip=!flip;renderBoard()}
 })
 async function boot(){
- try{me=await api('me');prefs={...settings,...me.user?.prefs};if(prefs.links==='focus')prefs.links='all';apply();await route()}
+ try{me=await api('me');prefs={...settings,...me.user?.prefs};if(prefs.links==='focus')prefs.links='all';apply();await route()
+  if(new URLSearchParams(location.search).get('premium')==='return'){
+   window.history.replaceState(null,'',location.pathname+location.hash)
+   if(!me.user?.premium){
+    say('Checking your membership…')
+    for(let i=0;i<5&&!me.user?.premium;i++){
+     await new Promise(done=>setTimeout(done,1500))
+     const status=await api('me')
+     if(status.user?.id!==me.user?.id)break
+     me=status
+    }
+    nav()
+    if(page==='profile')await route()
+   }
+   say(me.user?.premium?'Premium is active. Enjoy unlimited reviews.':'Payment not confirmed yet. Check your profile before trying again.')
+  }
+ }
  catch(e){failure(e);main.innerHTML='<article class="reading"><h1>Connection interrupted</h1>'+B('retry','Try again')+'</article>'}
 }
 window.addEventListener('hashchange',route)

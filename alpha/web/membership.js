@@ -3,17 +3,31 @@ import {icon} from '/art.js'
 export function membership({B,api,esc,modal,link,me,say}){
  const crown=icon('crown',17)
  const badge='<span class="premiumBadge">'+crown+' Premium</span>'
- const offer=()=>B('premium',crown+' Buy Premium <span>Coming soon</span>','link premiumOffer')
+ const name=(u,label=u.name)=>u.premium?'<span class="goldName" title="Alyton Premium"><i aria-label="Premium">'+crown+'</i><span>'+esc(label)+'</span></span>':esc(label)
+ const offer=()=>B('premium',crown+(me().checkout?' Buy Premium':' Explore Premium'),'link premiumOffer')
  const time=p=>{
   const now=new Date(),next=new Date(Math.ceil((now.getTime()+Math.max(0,p.until-p.now))/60000)*60000)
   return next.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+(now.toDateString()!==next.toDateString()?' tomorrow':'')
  }
  function details(){
-  const active=me().user?.premium
-  modal('Alyton Premium','<div class="premiumPitch">'+crown+'<h3>Unlimited Game Review</h3>'+
-   '<p>Explore every game with move badges, alternative lines and deep analysis.</p>'+
-   (active?'<b>Your Premium membership is active.</b>':'<p>Free players can review one game every four hours. Replays are always free.</p><strong>Buy Premium · Coming soon</strong><small>During the beta, the owner can grant access. No payment is required.</small>')+
-   '</div>'+B('close','Got it','primary wide'))
+  const {user,member,checkout}=me()
+  const next=user?.premium?'<b>Your membership is active.</b>':
+   !checkout?'<strong>Checkout opens soon.</strong>':
+   !member?B('login','Sign in to buy Premium','primary wide'):
+   !user?B('register','Choose a handle','primary wide'):
+   '<p>One payment for this account. See the price and currency on Stripe before you pay.</p>'+B('checkout','Buy Premium','primary wide')
+  modal('Alyton Premium','<div class="premiumPitch">'+name({premium:true},member&&user?user.name:'Golden Knight')+
+   '<h3>Unlimited Game Review</h3><p>Explore every game with deep analysis and alternative lines. Free players can review one game every four hours.</p>'+
+   '<h3>Golden nameplate</h3><p>Wear a crown on your profile, in matches and on the leaderboard. Hidden profiles keep the badge private.</p>'+
+   next+'</div>')
+ }
+ async function buy(btn){
+  btn.disabled=true
+  try{
+   const {url}=await api('checkout',{})
+   if(new URL(url).origin!=='https://checkout.stripe.com')throw Error('Checkout unavailable.')
+   window.location.assign(url)
+  }finally{btn.disabled=false}
  }
  function summary(p){
   return '<div class="passNote">'+(p.premium?badge+'<span>Unlimited reviews</span>':
@@ -51,5 +65,5 @@ export function membership({B,api,esc,modal,link,me,say}){
   }finally{btn.disabled=false}
  }
  const controls='<section class="members"><h2>Players & Premium</h2><form id="members"><input type="search" name="query" placeholder="Search by username" aria-label="Find a player" maxlength="20"><button>Search</button></form><div id="memberResults" aria-live="polite"></div></section>'
- return {badge,offer,summary,gate,details,directory,change,controls}
+ return {name,buy,badge,offer,summary,gate,details,directory,change,controls}
 }

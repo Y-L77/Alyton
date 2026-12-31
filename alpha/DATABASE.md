@@ -2,7 +2,7 @@
 
 Keep the existing DB binding. Keep migrations 0000 through 0002 intact and apply drizzle/0003_review.sql once for v0.6.1. A fresh development database applies all four in filename order. Use a synthetic database for tests. Do not point local tools at production.
 
-The upgrade contains no data updates, table rebuilds, identity changes or rating resets. The old SQL default of 1500 remains for compatibility. Both application insert paths explicitly supply 200. Never bulk insert members relying on the old default.
+The upgrade contains no data updates, table rebuilds, identity changes or rating resets. The old SQL default of 1500 remains for compatibility. Both application insert paths explicitly supply 400. Never bulk insert members relying on the old default.
 
 ## Review access
 

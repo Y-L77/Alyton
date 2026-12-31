@@ -56,7 +56,7 @@ Registration separates the terms acknowledgement from the unchecked research opt
 
 See [SEASON_ZERO.md](SEASON_ZERO.md) for current behavior. Platform 0.6 retains Golden Knight 0.5, the legacy 0.4 replayer, existing auth, source, D1 and audience. Production remains on the prior public build until the owner approves publishing this candidate. Keep the private repository private.
 
-New member Elo 200, floor 100. The 15 matchmaking targets range from Alpha to Gamma-4. Delta stays available for practice and historical replay. Profile IDs supersede budget lookup on new records. Aster 1.0 remains the engine. The policy is versioned separately. The server owns rated decisions. The review worker is advisory and runs only on request for completed tables. Its output is neither a rating input nor a research label.
+New member Elo 400, floor 100. The 15 matchmaking targets range from Alpha to Gamma-4. Delta stays available for practice and historical replay. Profile IDs supersede budget lookup on new records. Aster 1.0 remains the engine. The policy is versioned separately. The server owns rated decisions. The review worker is advisory and runs only on request for completed tables. Its output is neither a rating input nor a research label.
 
 Match chat shares the game poll but never the move ledger or exports. UI toggles, sample scripts and local fixtures are separate from server authorization. Do not publish calibration claims from synthetic positions, assume hosted CPU capacity from local runs, assign founder status by default or reset an existing account on migration.
 

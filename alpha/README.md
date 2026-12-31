@@ -1,6 +1,6 @@
-# Alyton v0.6.1 · Season Zero
+# Alyton v0.6.2 · Season Zero
 
-A nine-file strategy game created and directed by Yipeng Lu (lunai). Public beta · 22 December 2026. The goal is to investigate strong move selection in a game people enjoy. No computational hardness, balance, human advantage or engine strength claim follows from this release.
+A nine-file strategy game created and directed by Yipeng Lu (lunai). Original public beta · 22 December 2026. The goal is to investigate strong move selection in a game people enjoy. No computational hardness, balance, human advantage or engine strength claim follows from this release.
 
 ## Castling and supply
 
@@ -70,10 +70,10 @@ Home is the default route. Vs bot is the primary play mode; local two-player is 
 
 Sign in through Sites and choose a public handle. Guests can play unrated bots. Choose several clocks for a single matchmaking ticket, or invite a friend. The server prioritizes a compatible human. After 20 seconds by default, a waiting player gets a nearby bot and a random selected clock on their next poll. Rated play carries over. Vs Bot still offers four choices. Delta is practice only.
 
-New players start at 200 with a provisional floor of 100. Previous Elo stays intact. Human and bot games share a rating and have separate statistics. Bot targets and the first ten rated games are provisional. See the [release report](SEASON_ZERO.md) for rating weights, trial results and limitations.
+New players start at 400 with a provisional floor of 100. Previous Elo stays intact. Human and bot games share a rating and have separate statistics. Bot targets and the first ten rated games are provisional. See the [release report](SEASON_ZERO.md) for rating weights, trial results and limitations.
 
 Use Match chat during a two-player game. Mute the current table, disable chat across your account, or report a single message. In Games choose Game Review for a completed game with moves. The browser runs Aster locally on demand. Choose a nonzero move count to see that player’s next matching move, use the arrow keys or open Moves to jump to a specific position. The board shows the matching grade on the destination. Pause while analysis runs or try deep review after the quick pass. The homepage Discord icon opens the community invite in a separate tab.
 
-Free players can review one completed game every four hours. Reopening that game and using Deep review within the window are included. Ordinary replays are unlimited. Premium removes the review limit. The owner can grant it under **Admin → Players & Premium**. Purchases are coming soon. See the [Game Review and Premium report](REVIEW_UPDATE.md).
+Free players can review one completed game every four hours. Reopening that game and using Deep review within the window are included. Ordinary replays are unlimited. Premium removes the review limit. The owner can grant it under **Admin → Players & Premium**. Premium also adds a gold nameplate. Checkout stays off until configured in [Operations](OPERATIONS.md#premium-checkout-and-video-links). See the [Game Review and Premium report](REVIEW_UPDATE.md).
 
 [Database and replay format](DATABASE.md) · [Owner operations](OPERATIONS.md) · [Test evidence](VERIFICATION.md). Use Node 22.14+ for the local adapter. The beta API suite includes a real 20-second wait. The multiplayer browser suite opens two isolated Chrome contexts. Hosting the beta still requires the private Sites packaging and deployment workflow.

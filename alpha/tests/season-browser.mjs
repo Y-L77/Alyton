@@ -111,7 +111,7 @@ try{
   assert.equal(await p.locator('.contender.lost').count(),1)
   assert.equal(await p.locator('.trend').count(),0)
   assert.equal(await p.locator('.sq .seal').count(),1)
-  assert.equal(await p.locator('.contender.won strong').innerText(),'200 Elo')
+  assert.equal(await p.locator('.contender.won strong').innerText(),'400 Elo')
   await shot(p,p===a?'season-review':'season-study')
   await act(p,'reviewList')
   await wait(p,'.moves .seal')

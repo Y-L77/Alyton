@@ -38,7 +38,7 @@ async function identify(req,env,c){
  if(!u&&!hostId){
   await throttle(c,'guest'+await hash(req.headers.get('cf-connecting-ip')||'dev'),100)
   const id=uid()
-  await c.run('INSERT OR IGNORE INTO users(id,principal,name,created,updated,rating) VALUES(?,?,?,?,?,200)',id,c.principal,'guest_'+id.slice(0,8),c.now,c.now)
+  await c.run('INSERT OR IGNORE INTO users(id,principal,name,created,updated,rating) VALUES(?,?,?,?,?,400)',id,c.principal,'guest_'+id.slice(0,8),c.now,c.now)
   u=await find()
  }
  ok(!u?.suspended,'This account is unavailable.',403)
@@ -59,7 +59,7 @@ async function edit(c,path,d){
   ok(c.member&&!u,'Sign in with a new account first.',403)
   ok(d.terms===true,'Accept the Terms and acknowledge the Privacy Notice to register.')
   let name=username(d.name)
-  const result=await run('INSERT OR IGNORE INTO users(id,principal,name,created,updated,prefs,terms,consent,rating) VALUES(?,?,?,?,?,?,?,?,200)',uid(),c.principal,name,now,now,JSON.stringify(preferences(d.prefs)),now,d.allow===true?now:0)
+  const result=await run('INSERT OR IGNORE INTO users(id,principal,name,created,updated,prefs,terms,consent,rating) VALUES(?,?,?,?,?,?,?,?,400)',uid(),c.principal,name,now,now,JSON.stringify(preferences(d.prefs)),now,d.allow===true?now:0)
   ok(result.meta.changes,'Handle already taken',409);return {ok:true}
  }
  if(path==='settings'){

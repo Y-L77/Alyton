@@ -60,7 +60,7 @@ try{
  await click(b,'[href="#review/'+y+'"]')
  await locked();await fit(b);await shot(b,'limit')
  await click(b,'.entryReview .premiumOffer')
- await b.waitForSelector('.premiumPitch:has-text("Buy Premium · Coming soon")')
+ await b.waitForSelector('.premiumPitch:has-text("Checkout opens soon")')
  await fit(b);await act(b,'close')
  await click(b,'.entryReview [href="#play/'+y+'"]')
  await b.waitForSelector('#position .sq')

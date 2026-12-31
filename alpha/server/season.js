@@ -68,7 +68,7 @@ async function manageSeason(c,op,d){
     WHERE NOT EXISTS(SELECT 1 FROM games WHERE phase IN ('wait','live') AND
       (mode IN ('rated','casual') OR (mode='bot' AND json_extract(state,'$.rated')=1)))`,a.season+1,c.now),
   c.stmt("INSERT INTO rating_resets SELECT id,?,rating,rated FROM users WHERE principal LIKE 'm%' AND EXISTS(SELECT 1 FROM season_changes WHERE number=? AND stamp=?)",c.now,a.season+1,c.now),
-  c.stmt("UPDATE users SET rating=200,rated=0,reset_at=? WHERE id IN(SELECT player FROM rating_resets WHERE stamp=?) AND EXISTS(SELECT 1 FROM season_changes WHERE stamp=?)",c.now,c.now,c.now)
+  c.stmt("UPDATE users SET rating=400,rated=0,reset_at=? WHERE id IN(SELECT player FROM rating_resets WHERE stamp=?) AND EXISTS(SELECT 1 FROM season_changes WHERE stamp=?)",c.now,c.now,c.now)
  ])
  ok(r.meta.changes,'Clear the queues and finish active rated games before resetting.',409)
  return {season:a.season+1}

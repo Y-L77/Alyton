@@ -577,3 +577,26 @@ body>.dragPiece{position:fixed;left:0;top:0;pointer-events:none;z-index:100;will
 .memberRow button{font-size:.82rem}
 
 .deepHint{font-size:.79rem;color:var(--muted);padding:0 var(--space) 6px;margin:0}
+.homeFilm{width:100%;min-width:0;max-width:540px;justify-self:center}
+.filmLink{display:grid;place-items:center;position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:12px;background:#10101c;box-shadow:0 15px 38px #06061138;isolation:isolate}
+.filmLink img{position:absolute;width:100%;height:100%;object-fit:cover;z-index:-1}
+.filmPlay{border-radius:50%;background:#100f19cf;color:white;width:58px;height:58px;display:grid;place-items:center;border:1px solid #fff7;transition:background .18s}
+.filmLink:is(:hover,:focus-visible) .filmPlay{background:#bd242a}
+.filmPlay svg{fill:currentColor}
+.filmTitle{display:block;color:var(--fg);font:clamp(1.25rem,2vw,1.65rem)/1.25 var(--serif);margin-top:18px;text-decoration:none}
+.filmTitle:hover,.rulesFilm:hover{text-decoration:underline}
+.filmMeta,.rulesFilm{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.filmMeta{justify-content:space-between;font-size:.9rem;color:var(--muted);margin-top:5px}
+.rulesFilm{width:fit-content;color:var(--accent);margin:16px 0}
+.goldName{display:inline-flex;align-items:center;gap:.32em;max-width:100%;vertical-align:middle;line-height:1.3;color:#ffe2a4;font-weight:650;letter-spacing:.01em}
+.goldName i{display:inline-grid;place-items:center;flex:none;border:1px solid #ffe3a06b;border-radius:6px;background:linear-gradient(135deg,#fff1bd,#e0a74a);color:#40240b;width:1.38em;height:1.38em;box-shadow:0 0 12px #ffcc611c}
+.goldName i svg{width:1em;height:1em;stroke-width:2.1}
+.goldName span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:is([data-theme=sakura],[data-theme=cloud]) .goldName{color:#734413}
+.gilded .avatar,.profilehero:has(.goldName) .avatar{outline:2px solid #e7b25b;outline-offset:2px}
+.premiumPitch .goldName{font-size:1.35rem}
+.premiumPitch h3{font-size:1.12rem;margin:20px 0 5px}
+.premiumPitch p{margin:6px 0 14px}
+.nameLine b:has(.goldName),.friend a:has(.goldName){min-width:0}
+.profilehero .goldName{white-space:normal}
+@media(max-width:520px){.filmMeta{font-size:.82rem}.filmPlay{width:48px;height:48px}.nameLine .goldName{max-width:31vw}.profilehero .goldName span{white-space:normal;overflow-wrap:anywhere}}

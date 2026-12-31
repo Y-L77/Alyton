@@ -20,7 +20,7 @@ function cooperative(source){
  }
  return source
 }
-const code=['shared/rules','shared/bots','engine/aster','engine/policy','server/auth','server/game','server/season','server/access','server/api','server/handler'].map(p=>p==='engine/aster'?cooperative(file(p+'.js')):file(p+'.js')).map(s=>s.replace(/^import .*$/gm,'').replace(/^export (?!default)/gm,'')).join('\n')
+const code=['shared/rules','shared/bots','engine/aster','engine/policy','server/auth','server/game','server/season','server/access','server/billing','server/api','server/handler'].map(p=>p==='engine/aster'?cooperative(file(p+'.js')):file(p+'.js')).map(s=>s.replace(/^import .*$/gm,'').replace(/^export (?!default)/gm,'')).join('\n')
 mkdirSync('dist/server',{recursive:true});mkdirSync('dist/.openai',{recursive:true})
 copyFileSync('.openai/hosting.json','dist/.openai/hosting.json')
 const review=file('engine/review.js').replace("from './aster.js'","from '/engine/aster.js'").replace("from '../shared/","from '/shared/")+'\n'+file('web/review-worker.js')

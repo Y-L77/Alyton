@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "start": "node scripts/build.mjs && node scripts/local.mjs",
-    "test": "node scripts/build.mjs && node tests/rules.mjs && node tests/api.mjs && node tests/engine.mjs && node tests/season.mjs && node tests/access.mjs",
+    "test": "node scripts/build.mjs && node tests/rules.mjs && node tests/api.mjs && node tests/engine.mjs && node tests/season.mjs && node tests/access.mjs && node tests/release.mjs",
     "test:browser": "node tests/browser.mjs && node tests/multiplayer.mjs && node tests/season-browser.mjs && node tests/membership-browser.mjs",
     "validate": "node scripts/validate-artifact.mjs"
   }

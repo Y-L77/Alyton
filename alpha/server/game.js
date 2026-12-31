@@ -54,7 +54,7 @@ async function createGame(c,d,follow=null){
  if(online({mode})||rated)memberOnly(c)
  const config=await options(c)
  ok((!online({mode})||config.online)&&(!rated||config.rated),'Match creation is paused.',503)
- let controls=queued&&d.controls!==undefined?d.controls:[d.base+'+'+d.inc]
+ let controls=queued&&d.controls!==undefined?d.controls:[d.base+'+'+(d.inc===undefined?(+d.base?1:0):d.inc)]
  ok(Array.isArray(controls)&&controls.length>0&&controls.length<=10,'Choose at least one clock.')
  controls=[...new Set(controls.map(s=>timeControl(s,rated)))]
  const [base,inc]=controls[0].split('+').map(Number)
@@ -162,8 +162,8 @@ async function view(c,id,rev,matched=false){
   c.polled={id:g.id,mode:g.mode,phase:g.phase,mine}
   return {unchanged:true,now:c.now}
  }
- let players=await c.many('SELECT id,name,avatar,rating FROM users WHERE id IN (?,?)',g.white,g.black||'')
- const player=id=>{let u=players.find(t=>t.id===id);return u?{name:u.name,avatar:u.avatar,rating:u.rating}:{name:'Former player',avatar:'moon'}}
+ let players=await c.many('SELECT id,name,avatar,rating,premium,hidden FROM users WHERE id IN (?,?)',g.white,g.black||'')
+ const player=id=>{let u=players.find(t=>t.id===id);return u?{name:u.name,avatar:u.avatar,rating:u.rating,premium:!!u.premium&&(!u.hidden||u.id===c.id)}:{name:'Former player',avatar:'moon'}}
  let pair=[player(g.white),player(g.mode==='bot'?g.white:g.black)]
  if(g.phase==='wait')pair[1]={name:'Open seat',avatar:'rook'}
  if(g.mode==='local')pair=[{name:'White',avatar:'jade'},{name:'Black',avatar:'rook'}]
